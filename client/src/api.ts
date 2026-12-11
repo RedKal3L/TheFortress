@@ -1716,8 +1716,14 @@ export type GroceryPanelItem = {
 };
 /** One day's dinner, one line (run ISA wall-kit F10, ISC-91 to ISC-93). */
 export type GroceryDinner = { day: string; dish: string };
+/** One item on a Reminders shopping list; `pending` = added on the wall, not yet in Reminders. */
+export type GroceryShoppingItem = { id: string; title: string; pending: boolean };
+/** The Apple Reminders shopping lists, one per store (server/modules/grocery/shopping.ts). */
+export type GroceryShopping = { lists: { name: string; items: GroceryShoppingItem[] }[] };
 export type GroceryPanelBlock = {
   needs: number;
+  /** Present once the Reminders Shortcut has run at least once. */
+  shopping?: GroceryShopping;
   /** Lane D10's: the dinners set for today and the next 7 days, by day; a day with none is absent. */
   dinner?: GroceryDinner[];
 };
@@ -3644,6 +3650,12 @@ export const api = {
   panelPensieveMemoriesYear: (year: number) => call<PensieveWallYearDay>(`/api/panel/m/pensieve/memories/${year}`),
   panelGroceryState: () =>
     call<GroceryPanelState>('/api/panel/m/grocery/state'),
+  /** Tick a shopping item off at the wall; the Shortcut ticks it in Reminders on its next run. */
+  panelShoppingDone: (id: string) =>
+    call<{ ok: boolean }>(`/api/panel/m/grocery/shopping/items/${encodeURIComponent(id)}/done`, { method: 'POST' }),
+  /** Add a shopping item at the wall; the Shortcut puts it in Reminders on its next run. */
+  panelShoppingAdd: (list: string, title: string) =>
+    call<{ id: string }>('/api/panel/m/grocery/shopping/items', { method: 'POST', body: JSON.stringify({ list, title }) }),
   panelTasksToday: () => call<TasksBoard>('/api/panel/m/tasks/today'),
   /** The login-free wall reads the session; its controls go through `tasksWall` with a parent's wall session. */
   panelZoneMode: () => call<ZoneModeView>('/api/panel/m/tasks/zone-mode'),

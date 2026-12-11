@@ -290,6 +290,72 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 .wall-music-ask-card p { margin: 0 0 34px; font-size: 38px; line-height: 1.3; }
 .wall-music-ask-buttons { display: flex; justify-content: flex-end; gap: 20px; }
 
+/* ---------- shopping (Reminders lists; replaces tasks once a Shortcut has run) ---------- */
+.wall-shopping { left: 772px; top: 152px; width: 540px; height: 688px; display: flex; flex-direction: column; }
+.wall-shop-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+.wall-shop-tab {
+  appearance: none; margin: 0; padding: 0 8px; min-height: 64px; border: 1.5px solid var(--line-soft); border-radius: 10px;
+  background: var(--surface-2); color: var(--ink); font: 600 21px/1.05 var(--wall-serif); cursor: pointer; touch-action: manipulation;
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0;
+}
+.wall-shop-tab span { min-width: 0; text-align: center; overflow-wrap: anywhere; }
+.wall-shop-tab b {
+  flex: none; min-width: 28px; padding: 2px 7px; border-radius: 15px; background: var(--accent); color: var(--surface);
+  font-size: 20px; line-height: 1.2; text-align: center;
+}
+.wall-shop-tab[aria-selected="true"] { background: var(--accent-2); border-color: var(--accent-2); color: var(--surface); }
+.wall-shop-tab[data-empty="true"]:not([aria-selected="true"]) { color: var(--ink-2); }
+.wall-shop-items { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.wall-shop-item {
+  appearance: none; margin: 0; padding: 0 6px; width: 100%; min-height: 64px; border: 0; border-bottom: 1.5px solid var(--surface-3);
+  background: transparent; color: var(--ink); font: 400 28px/1.15 var(--wall-serif); text-align: left; cursor: pointer; touch-action: manipulation;
+  display: flex; align-items: center; gap: 18px;
+}
+.wall-shop-box {
+  flex: none; width: 40px; height: 40px; border: 2.5px solid var(--gold-ink); border-radius: 8px; display: grid; place-items: center;
+  color: transparent;
+}
+.wall-shop-box .i { width: 26px; height: 26px; }
+.wall-shop-item:active .wall-shop-box { background: var(--accent-2); border-color: var(--accent-2); color: var(--surface); }
+.wall-shop-item[data-pending="true"] .wall-shop-title { font-style: italic; color: var(--ink-2); }
+.wall-shop-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wall-shop-none { margin: 36px 0 0; font-size: 30px; color: var(--ink-2); text-align: center; }
+.wall-shop-more { margin: auto 0 0; padding-top: 12px; font-size: 22px; color: var(--ink-2); text-align: center; }
+
+/* the Add button and its on-screen keyboard */
+.wall-shop-add {
+  appearance: none; margin: auto 0 0; min-height: 64px; width: 100%; border: 0; border-radius: 10px;
+  background: var(--accent-2); color: var(--surface); font: 600 26px/1 var(--wall-serif); cursor: pointer; touch-action: manipulation;
+}
+.wall-shop-add span { font-size: 34px; margin-right: 6px; }
+.wall-shop-more { margin: 0; padding: 8px 0 12px; }
+.wall-kb-backdrop {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--backdrop);
+}
+.wall-kb {
+  width: 1500px; padding: 36px 44px 40px; border-radius: 12px; background: var(--surface); color: var(--ink);
+  box-shadow: 0 0 0 2px var(--line), 0 0 0 8px var(--wall-shade-1), 0 18px 40px var(--wall-shade-2);
+}
+.wall-kb-title { margin: 0; font: 600 24px/1.2 var(--wall-serif); letter-spacing: .24em; text-transform: uppercase; color: var(--gold-ink); }
+.wall-kb-text {
+  margin: 16px 0 26px; min-height: 84px; padding: 14px 24px; border-radius: 10px; background: var(--surface-2);
+  box-shadow: inset 0 0 0 2px var(--line-soft); font-size: 52px; line-height: 1.2; overflow: hidden; white-space: nowrap;
+}
+.wall-kb-text span { color: var(--ink-2); }
+.wall-kb-text i { display: inline-block; width: 3px; height: 52px; margin-left: 3px; vertical-align: -8px; background: var(--accent); }
+.wall-kb-keys { display: flex; flex-direction: column; gap: 12px; }
+.wall-kb-row { display: flex; justify-content: center; gap: 12px; }
+.wall-kb-key {
+  appearance: none; margin: 0; padding: 0; width: 120px; height: 88px; border: 1.5px solid var(--line-soft); border-radius: 10px;
+  background: var(--surface-3); color: var(--ink); font: 500 44px/1 var(--wall-serif); cursor: pointer; touch-action: manipulation;
+}
+.wall-kb-key:active { background: var(--accent-2); border-color: var(--accent-2); color: var(--surface); }
+.wall-kb-wide { width: 190px; }
+.wall-kb-space { width: 760px; font-size: 30px; color: var(--ink-2); }
+.wall-kb-act { width: 250px; font-size: 32px; font-weight: 600; }
+.wall-kb-go { background: var(--accent-2); border-color: var(--accent-2); color: var(--surface); }
+.wall-kb-go:disabled { background: var(--disabled-bg); border-color: var(--disabled-line); color: var(--disabled-ink); cursor: default; }
+
 /* ---------- tasks ---------- */
 .wall-tasks { left: 772px; top: 152px; width: 540px; height: 688px; display: flex; flex-direction: column; }
 .wall-girls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 4px; margin-top: 24px; }
