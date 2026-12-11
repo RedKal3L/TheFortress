@@ -1,0 +1,12 @@
+services:
+  burrow:
+    networks:
+      lan:
+        ipv4_address: 192.168.1.28
+    volumes:
+      - ./resolv.conf:/etc/resolv.conf:ro
+
+networks:
+  lan:
+    external: true
+    name: qnet-static-eth0-79e6cc

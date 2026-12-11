@@ -1,0 +1,45 @@
+{
+  "houseName": "The Fortress",
+  "dailyTitle": "The Daily Planet",
+  "coinName": "Krypton Koin",
+  "members": [
+    {
+      "name": "Daryl",
+      "username": "daryl",
+      "role": "admin",
+      "glyph": "🛡️",
+      "birthday": "1991-04-12",
+      "blurb": "Parent",
+      "sort": 1,
+      "deck": true,
+      "pronoun": "him",
+      "called": "Daryl"
+    },
+    {
+      "name": "Amanda",
+      "username": "amanda",
+      "role": "admin",
+      "glyph": "💎",
+      "birthday": "1992-08-20",
+      "blurb": "Parent",
+      "sort": 2,
+      "deck": true,
+      "pronoun": "her",
+      "called": "Amanda"
+    }
+  ],
+  "zones": [
+    ["Kitchen", ["Amanda"]],
+    ["Living Room", ["Daryl"]]
+  ],
+  "habits": [
+    ["Make your bed", 1, 2],
+    ["Brush your teeth", 2, 2],
+    ["Read 20 minutes", 1, 5]
+  ],
+  "shop": [
+    ["Movie night pick", 15],
+    ["Stay up 30 min late", 20],
+    ["Ice cream outing", 35]
+  ]
+}
