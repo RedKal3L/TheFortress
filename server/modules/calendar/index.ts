@@ -57,7 +57,6 @@ import {
   validDay,
 } from './view.ts';
 import { calendarPanelApi } from './wall.ts';
-import { syncIcsIfConfigured } from './ical.ts';
 import { demoCalendarEventRecords, isCalendarDemo } from '../../demo/index.ts';
 import type { CalendarEvent } from './types.ts';
 
@@ -98,8 +97,7 @@ function mergeDemoEvents<T extends { events: CalendarEvent[] }>(
   return { ...view, events: sortEvents([...view.events, ...demoEvents]) };
 }
 
-async function rangeHandler(ctx: Ctx) {
-  await syncIcsIfConfigured(ctx.db);
+function rangeHandler(ctx: Ctx) {
   const at = nowMs();
   const from = validDay(ctx.url.searchParams.get('from') ?? undefined, 'from');
   const to = validDay(ctx.url.searchParams.get('to') ?? undefined, 'to');
@@ -232,12 +230,11 @@ export const calendar: BurrowModule = {
   routes: [
     { method: 'GET', path: '/state', scope: 'calendar:read', handler: (ctx) => stateView(ctx.db, nowMs(), { viewerId: actorPerson(ctx.actor) }) },
     { method: 'GET', path: '/events', scope: 'calendar:read', handler: rangeHandler },
-    { method: 'GET', path: '/today', scope: 'calendar:read', handler: async (ctx) => {
-  await syncIcsIfConfigured(ctx.db);   // pull iCloud .ics feeds when configured
-  const at = nowMs();
-  const day = dayOf(at, tz());
-  return mergeDemoEvents(ctx.db, todayView(ctx.db, at, actorPerson(ctx.actor)), day, day, at);
-} },
+    { method: 'GET', path: '/today', scope: 'calendar:read', handler: (ctx) => {
+      const at = nowMs();
+      const day = dayOf(at, tz());
+      return mergeDemoEvents(ctx.db, todayView(ctx.db, at, actorPerson(ctx.actor)), day, day, at);
+    } },
     {
       method: 'GET',
       path: '/keeper',

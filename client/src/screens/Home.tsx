@@ -22,7 +22,6 @@ import {
 } from '../home-plan.ts';
 import { CalendarDayBody } from './CalendarToday.tsx';
 import '../home.css';
-import { WeatherHomeCard } from './WeatherHomeCard.tsx';
 import { MusicHomeCard } from './Music.tsx';
 import { TasksTodayCard } from './Tasks.tsx';
 import { PensieveHomeRow } from './PensieveHome.tsx';
@@ -90,9 +89,6 @@ export function Home({ me, go }: Props) {
             <HomeKeepers items={plan.keepers} go={go} />
           </div>
           <div className="home-right">
-            {/* Fortress of Solitude weather tile — replace Music or House as preferred.
-                Wire `weather` prop from panel.blocks.map?.weather or extend /api/home. */}
-            <WeatherHomeCard weather={undefined /* TODO: pass MapWeather from HA/Tempest */} />
             {widgets.tasks ? <TasksTodayCard key={me.id} initial={widgets.tasks} phoneTitle="Tasks" hideZones={zoneCountdown} /> : null}
             {widgets.music ? (
               <MusicHomeCard initial={widgets.music} go={go} measure={(el) => recordFootprint('today.music', el)} />

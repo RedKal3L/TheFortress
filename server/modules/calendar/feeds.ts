@@ -17,6 +17,7 @@ import { guestVisible, maskGuest, nameFor } from '../../lib/guests.ts';
 import { getUser } from '../../actor.ts';
 import type { OAuthClient } from './google.ts';
 import { FEED_IDS, type CalendarFeed, type CalendarFeedId, type CalendarFeedState } from './types.ts';
+import { icsUrlsFor } from './ical.ts';
 
 /** A feed whose newest successful sync is older than this is `stale`. */
 export const STALE_AFTER_MS = 2 * 60 * 60 * 1000;
@@ -43,6 +44,8 @@ export type FeedConfig = {
   username: string | null;
   /** Work only: the label the family uses for that person, e.g. 'Dad'. */
   labelOverride: string | null;
+  /** Published .ics URLs (Apple/iCloud). When set they are this feed's source instead of Google. */
+  ics: string[];
 };
 
 const DEFAULT_WORK_USERNAME = 'alex';
@@ -112,10 +115,11 @@ export function feedConfig(id: CalendarFeedId): FeedConfig {
       id,
       refreshToken,
       calendarId,
-      configured: !!refreshToken && !!calendarId,
+      configured: (!!refreshToken && !!calendarId) || icsUrlsFor(id).length > 0,
       client: oauthClientFor(id),
       username: null,
       labelOverride: null,
+      ics: icsUrlsFor(id),
     };
   }
   const refreshToken = envValue('BURROW_CAL_WORK_REFRESH_TOKEN');
@@ -127,10 +131,11 @@ export function feedConfig(id: CalendarFeedId): FeedConfig {
     id,
     refreshToken,
     calendarId,
-    configured: !!refreshToken && !!calendarId,
+    configured: (!!refreshToken && !!calendarId) || icsUrlsFor(id).length > 0,
     client: oauthClientFor(id),
     username: envValue('BURROW_CAL_WORK_PERSON') ?? DEFAULT_WORK_USERNAME,
     labelOverride: envValue('BURROW_CAL_WORK_LABEL'),
+    ics: icsUrlsFor(id),
   };
 }
 
@@ -189,7 +194,9 @@ export function wallConfig(): WallConfig {
 export function resolvedWorkId(db: DB): { id: string | null; unresolved: boolean } {
   const explicit = envValue('BURROW_CAL_WORK_CALENDAR_ID');
   if (explicit && explicit.toLowerCase() !== 'primary') return { id: explicit, unresolved: false };
-  if (!feedConfig('work').configured) return { id: null, unresolved: false };
+  const work = feedConfig('work');
+  // An .ics work feed has no Google id at all, so there is nothing to resolve.
+  if (!work.configured || work.ics.length > 0) return { id: null, unresolved: false };
   const learned = feedRow(db, 'work')?.account_email ?? null;
   return { id: learned, unresolved: learned === null };
 }
@@ -208,7 +215,7 @@ export function anyConfigured(): boolean {
  * perfectly good refresh token and have nowhere to take it.
  */
 export function liveFeeds(): FeedConfig[] {
-  return feedConfigs().filter(({ configured, client }) => configured && !!client);
+  return feedConfigs().filter(({ configured, client, ics }) => configured && (!!client || ics.length > 0));
 }
 
 type FeedRow = {
@@ -423,7 +430,7 @@ export function seedFeeds(db: DB, at: number): void {
       // work feed bound to nobody keeps reporting that first — the binding is
       // the more specific error, and a client that is merely absent is named by
       // its own settings anyway.
-      const missingClient = config.configured && !config.client;
+      const missingClient = config.configured && !config.client && config.ics.length === 0;
       // Seeding runs at process start, which is the human act of restarting the
       // service — so it is also the moment a `disconnected` feed gets one more
       // chance. A pause is a deliberate choice and survives; a connection and

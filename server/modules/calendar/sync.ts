@@ -31,6 +31,7 @@ import {
   type GoogleEvent,
 } from './google.ts';
 import { dayOf, shiftDay, startOfDay, tz } from './time.ts';
+import { IcsError, icsRows } from './ical.ts';
 import { FEED_IDS, type CalendarFeedId } from './types.ts';
 import { keepWindow, missingTracked, type Fetched, type KeepInput } from './write/keep.ts';
 import { settleDue } from './write/settle.ts';
@@ -280,6 +281,7 @@ export function syncFeed(db: DB, feed: CalendarFeedId, at: number): Promise<Sync
 
 async function runSync(db: DB, feed: CalendarFeedId, at: number): Promise<SyncOutcome> {
   const config = feedConfig(feed);
+  if (config.ics.length > 0) return runIcsSync(db, feed, config.ics, at);
   if (!config.configured || !config.refreshToken || !config.calendarId) {
     return { feed, result: 'dormant' };
   }
@@ -328,6 +330,23 @@ async function runSync(db: DB, feed: CalendarFeedId, at: number): Promise<SyncOu
       markDisconnected(db, feed, message, at);
       return { feed, result: 'disconnected', error: message };
     }
+    markRetry(db, feed, message, at);
+    return { feed, result: 'retrying', error: message };
+  }
+}
+
+/**
+ * An Apple / iCloud (.ics) feed: same window, same one-transaction replace,
+ * same backoff as Google. A feed that cannot be read keeps the events it had.
+ */
+async function runIcsSync(db: DB, feed: CalendarFeedId, urls: string[], at: number): Promise<SyncOutcome> {
+  if (feedRow(db, feed)?.state === 'paused') return { feed, result: 'paused' };
+  try {
+    const rows = await icsRows(feed, urls, syncWindow(at), at);
+    if (!replaceWindow(db, feed, rows, at)) return { feed, result: 'paused' };
+    return { feed, result: 'synced', events: rows.length };
+  } catch (error) {
+    const message = error instanceof IcsError ? error.message : 'the calendar feed could not be read';
     markRetry(db, feed, message, at);
     return { feed, result: 'retrying', error: message };
   }
@@ -433,6 +452,11 @@ export function dormantReason(): string | null {
 
 export function startCalendar(db: DB): void {
   seedFeeds(db, Date.now());
+  // A restart is the human saying "try again now": drop any backoff left from
+  // the last run so the first tick reaches for every configured feed.
+  db.query(
+    "UPDATE calendar_feeds SET next_attempt_at = NULL, attempts = 0 WHERE state <> 'paused'",
+  ).run();
 
   const dormant = dormantReason();
   if (dormant) {

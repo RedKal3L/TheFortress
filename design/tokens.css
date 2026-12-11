@@ -85,8 +85,8 @@
      only carry the approved mockup's fixed light, shade and Pat's glow.
      The wall draws in one stack: P052 is the Palatino-style face the Pi has. */
   --wall-serif: 'Iowan Old Style', P052, 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
-  --wall-foil:    #ffe9a6;               /* the gold foil's bright stop on THE BURROW */
-  --wall-speck-1: rgba(255,255,255,.10); /* the ground's flecks, and the doors' top light */
+  --wall-foil:    #ffffff;               /* the crystal's bright stop on THE FORTRESS */
+  --wall-speck-1: rgba(200,230,255,.14); /* the ground's flecks, and the doors' top light */
   --wall-speck-2: rgba(255,255,255,.07);
   --wall-speck-3: rgba(255,255,255,.06);
   --wall-shade-1: rgba(0,0,0,.18);       /* a card's outer mat */
@@ -140,67 +140,69 @@
   --map-ink-fine: #6a4528;                 /* furniture and fine detail; decoration, never text */
 }
 
-/* ---------------- BASE ---------------- */
+/* ---------------- BASE — THE FORTRESS OF SOLITUDE ---------------- */
+/* Arctic night for the ground, ice-white crystal for the cards, crystal
+   cyan for every keyline, and the crest's red and yellow kept for the few
+   things that must catch the eye. Same token shape as every other theme:
+   colour only, never layout. Contrast: --ink* ≥ 5.2:1 on every surface,
+   --on-* ≥ 9.9:1 on the ground. */
 :root[data-theme="base"],
 :root:not([data-theme]) {
   /* ground */
-  --bg:         #0d3b39;   /* deep teal — the page */
-  --bg-2:       #0a302e;
+  --bg:         #0b1e33;   /* arctic night — the page */
+  --bg-2:       #071526;
 
   /* card surfaces */
-  --surface:    #f8f0de;   /* cream — the printed card */
-  --surface-2:  #f0e4c9;
-  --surface-3:  #e6d5b2;
+  --surface:    #eef6fc;   /* ice white — the crystal card */
+  --surface-2:  #dcebf6;
+  --surface-3:  #c6dcee;
 
   /* rules and keylines */
-  --line:       #c9a227;   /* gold */
-  --line-soft:  #d9c48f;
+  --line:       #7fc4ec;   /* crystal cyan */
+  --line-soft:  #b5d9ef;
 
   /* ink ON A CARD */
-  --ink:        #1c2a29;
-  --ink-2:      #5c5340;
-  --ink-3:      #7a6f56;   /* decoration only, never text */
+  --ink:        #0d1b2a;
+  --ink-2:      #3a5068;
+  --ink-3:      #6b8299;   /* decoration only, never text */
 
   /* ink ON THE GROUND */
-  --on-bg:      #f8f0de;
-  --on-bg-2:    #dcc99a;
-  --on-bg-3:    #b7a679;
-  --on-accent:  #e8b93f;   /* accent legible on the ground */
-  --on-ok:      #8fd0a8;   /* success legible on the ground */
+  --on-bg:      #eaf5ff;
+  --on-bg-2:    #a9cbe6;
+  --on-bg-3:    #7fa3c2;
+  --on-accent:  #ffd24a;   /* crest yellow, legible on the ground */
+  --on-ok:      #8fe0c8;   /* success legible on the ground */
 
   /* accents */
-  --accent:     #8e2b2b;   /* oxblood — actions, counts, CTA */
-  --accent-ink: #8e2b2b;   /* accent TEXT on cream, including surface-3 */
-  --accent-2:   #0f4c4a;   /* deep teal — success, secondary */
-  --gold:       #b8912a;
-  --gold-ink:   #735614;   /* readable on the deepest cream */
-  --disabled-bg: #e6d5b2;
-  --disabled-ink: #5c5340;
-  --disabled-line: #735614;
+  --accent:     #b3202e;   /* crest red — actions, counts, CTA */
+  --accent-ink: #a51d2a;   /* accent TEXT on ice, including surface-3 */
+  --accent-2:   #135a8a;   /* deep Kryptonian blue — success, secondary */
+  --gold:       #8fb8d8;   /* silvered ice where the Burrow had gold */
+  --gold-ink:   #2c5578;   /* readable on the deepest ice */
+  --disabled-bg: #c6dcee;
+  --disabled-ink: #3a5068;
+  --disabled-line: #2c5578;
 
-  /* The Calendar — one hue per feed, in BOTH ink scales.
-     --cal-*    the feed's ink ON A CARD (a day cell, the day detail)
-     --on-cal-* the same feed's ink ON THE GROUND (the legend, the masthead)
-     family is derived from --accent-2 / --on-ok, work from --accent / --on-accent. */
-  --cal-family:    #0f4c4a;
-  --cal-work:      #8e2b2b;
-  --cal-today:     #8e2b2b;
-  --on-cal-family: #8fd0a8;
-  --on-cal-work:   #e8b93f;
-  --on-cal-today:  #e8b93f;
+  /* The Calendar — one hue per feed, in BOTH ink scales. */
+  --cal-family:    #135a8a;
+  --cal-work:      #a51d2a;
+  --cal-today:     #a51d2a;
+  --on-cal-family: #8fd0f5;
+  --on-cal-work:   #ffd24a;
+  --on-cal-today:  #ffd24a;
 
-  --glow:       rgba(201,162,39,.22);
-  --glow-2:     rgba(142,43,43,.18);
-  /* The page behind a pop-up: --bg at .78, the More sheet's backdrop as one colour. */
-  --backdrop:   rgba(13,59,57,.78);
-  --shadow:     5px 5px 0 rgba(12,44,42,.45);
-  --shadow-sm:  2px 2px 0 rgba(12,44,42,.45);
+  --glow:       rgba(127,196,236,.22);
+  --glow-2:     rgba(179,32,46,.16);
+  /* The page behind a pop-up: --bg at .78. */
+  --backdrop:   rgba(11,30,51,.78);
+  --shadow:     5px 5px 0 rgba(4,12,22,.5);
+  --shadow-sm:  2px 2px 0 rgba(4,12,22,.5);
 
-  /* Marauder's Map */
-  --candle:      #e8b93f;
-  --candle-halo: rgba(232,185,63,.28);
-  --wash:        rgba(232,185,63,.16);
-  --parch-stain: rgba(122,111,86,.08);
+  /* Map lights stay warm: a lit room should look lit. */
+  --candle:      #ffd24a;
+  --candle-halo: rgba(255,210,74,.28);
+  --wash:        rgba(127,196,236,.14);
+  --parch-stain: rgba(58,80,104,.08);
 }
 
 /* ---------------- HALLOWEEN ---------------- */

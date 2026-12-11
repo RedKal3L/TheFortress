@@ -174,13 +174,46 @@ export function daysAhead(days: readonly HAForecastDay[], fetchedAt: number | nu
   return out.sort((a, b) => a.day.localeCompare(b.day));
 }
 
+/**
+ * Optional: the temperature from a local sensor instead of the weather entity
+ * (`BURROW_WEATHER_TEMP_SENSOR`, e.g. a Tempest station's
+ * `sensor.st_00012345_temperature`). The sky word and the forecast still come
+ * from the weather entity; only the number, its unit and its time are the
+ * sensor's. A sensor that is missing, unavailable or not a number changes
+ * nothing.
+ */
+export function withLocalTemperature(
+  now: WeatherView['now'],
+  client: HomeAssistantClient,
+  fresh: boolean,
+  at: Date,
+  env: Record<string, string | undefined> = process.env,
+): WeatherView['now'] {
+  const id = env.BURROW_WEATHER_TEMP_SENSOR?.trim();
+  if (!now || !id || !/^sensor\.[a-z0-9_]+$/.test(id)) return now;
+  const state = client.getState(id);
+  const value = state ? finite(Number.parseFloat(state.state)) : null;
+  if (!state || value === null || !Number.isFinite(Number(state.state))) return now;
+  // last_reported moves on every report, even when the number did not change.
+  const observed = iso((state as { last_reported?: unknown }).last_reported) ?? iso(state.last_updated);
+  const age = observed === null ? Infinity : at.getTime() - Date.parse(observed);
+  return {
+    ...now,
+    temperature: Math.round(value * 10) / 10,
+    unit: unitText(state.attributes.unit_of_measurement) ?? now.unit,
+    observed_at: observed,
+    stale: !fresh || observed === null || age > WEATHER_MAX_AGE_MS || age < -60_000,
+  };
+}
+
 /** The wall's weather from what the house client holds, or undefined while dormant. */
 export function weatherFrom(client: HomeAssistantClient | undefined, entity: string | null, at: Date): WeatherView | undefined {
   if (!client || !entity) return undefined;
   const entry = heldFor(client, entity);
   const forecast = daysAhead(entry.days, entry.fetchedAt, at);
+  const fresh = client.getSync().fresh;
   return {
-    now: readingNow(client.getState(entity), client.getSync().fresh, at),
+    now: withLocalTemperature(readingNow(client.getState(entity), fresh, at), client, fresh, at),
     forecast,
     forecast_at: forecast.length && entry.fetchedAt !== null ? new Date(entry.fetchedAt).toISOString() : null,
   };
