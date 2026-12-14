@@ -48,11 +48,11 @@ export function MusicSheet({
   const reachable = chosen.filter((id) => state.rooms.find((r) => r.id === id)?.playable);
   const join = nowPlaying ? reachable.filter((id) => !nowPlaying.members.includes(id)) : [];
   return (
-    <div className="wall-music-sheet" data-music="sheet" role="dialog" aria-modal="true" aria-label="Music rooms">
-      <button type="button" className="wall-music-backdrop" data-no-press="" aria-label="Close music" onClick={onClose} />
+    <div className="wall-music-sheet" data-music="sheet" role="dialog" aria-modal="true" aria-label="Media rooms">
+      <button type="button" className="wall-music-backdrop" data-no-press="" aria-label="Close media" onClick={onClose} />
       <div className="wall-music-sheet-card" onPointerDown={() => setTouched((n) => n + 1)}>
         <div className="wall-music-sheet-head">
-          <span className="wall-music-sheet-title">Music</span>
+          <span className="wall-music-sheet-title">Media</span>
           <button type="button" className="wall-music-button" data-music="close" onClick={onClose}>Done</button>
         </div>
         <div className="wall-music-sheet-body">
@@ -61,7 +61,11 @@ export function MusicSheet({
             <ul className="wall-music-rooms">
               {state.rooms.map((room) => {
                 const picked = chosen.includes(room.id) && room.playable;
-                const words = !room.playable
+                // A device that answers but is not paired with Music Assistant cannot be driven from here; say what it is doing.
+                const viewOnly = !room.playable && room.state !== 'Offline';
+                const words = viewOnly
+                  ? `${room.state}${room.title ? ` · ${room.title}` : ''} · view only`
+                  : !room.playable
                   ? room.reason ?? 'Not answering'
                   : room.state === 'Playing' || room.state === 'Paused'
                     ? `${room.state}${room.title ? ` · ${room.title}` : ''}`
@@ -80,7 +84,7 @@ export function MusicSheet({
                         <b>{room.name}</b>
                         <em>{words}</em>
                       </span>
-                      <span className="wall-music-room-chosen">{picked ? 'Chosen' : room.playable ? 'Choose' : 'Unavailable'}</span>
+                      <span className="wall-music-room-chosen">{picked ? 'Chosen' : room.playable ? 'Choose' : viewOnly ? 'View only' : 'Unavailable'}</span>
                     </button>
                     {room.playable ? (
                       <span className="wall-music-volume">

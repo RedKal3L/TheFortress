@@ -26,6 +26,8 @@ export function wallKeepRoom(state: WallMusicState, shown: string | null, paused
   if (room.state === 'Playing') return room.id;
   return room.state === 'Paused' && pausedHere?.room === room.id && now - pausedHere.at < WALL_MUSIC_KEEP_PAUSED_MS ? room.id : null;
 }
+/** How long the card stays on one playing room before it turns to the next. */
+export const WALL_MUSIC_ROTATE_MS = 8_000;
 /** How many hearted lists sit on the card itself; the rest are in the sheet. */
 export const WALL_MUSIC_CHIPS = 2;
 /** One tap of − or + on a room's volume. */
@@ -42,6 +44,8 @@ export type WallNowPlaying = {
   rooms: string;
   state: 'playing' | 'paused';
   members: string[];
+  /** False for a device the wall can see but not control (not paired with Music Assistant). */
+  playable: boolean;
 };
 
 function loaded(room: WallMusicRoom): boolean {
@@ -56,7 +60,7 @@ function loaded(room: WallMusicRoom): boolean {
  * card showed last first among the paused, then the wall's own room, then the
  * house's order. Null when nothing is loaded.
  */
-export function wallNowPlaying(state: WallMusicState, shown: string | null = null, keep: string | null = null): WallNowPlaying | null {
+export function wallNowPlayingAll(state: WallMusicState, shown: string | null = null, keep: string | null = null): WallNowPlaying[] {
   const byId = new Map(state.rooms.map((r) => [r.id, r]));
   // A group is shown once, by its leader; a member whose leader is not loaded here leads itself.
   const leads = (r: WallMusicRoom) => {
@@ -65,21 +69,30 @@ export function wallNowPlaying(state: WallMusicState, shown: string | null = nul
   };
   const leaders = state.rooms.filter((r) => loaded(r) && leads(r));
   const rank = (r: WallMusicRoom) => (r.id === keep ? -4 : r.state === 'Playing' ? 0 : r.id === shown ? 4 : 8) + (r.id === state.home ? 0 : 1);
-  const lead = leaders.sort((a, b) => rank(a) - rank(b) || state.rooms.indexOf(a) - state.rooms.indexOf(b))[0];
-  if (!lead) return null;
-  const others = Math.max(0, lead.members.length - 1);
-  const rooms = others === 0 ? lead.name : `${lead.name} + ${others} ${others === 1 ? 'room' : 'rooms'}`;
-  const title = lead.title.trim();
-  const status = lead.state === 'Playing' ? 'playing' : 'paused';
-  return {
-    room: lead.id,
-    // A speaker with no title says which speaker and whether it plays, and invents no track (ISC-164).
-    title: title || rooms,
-    by: lead.artist.trim() || (title ? lead.name : status === 'playing' ? 'Playing' : 'Paused'),
-    rooms,
-    state: status,
-    members: lead.members,
-  };
+  const sorted = leaders.sort((a, b) => rank(a) - rank(b) || state.rooms.indexOf(a) - state.rooms.indexOf(b));
+  // Everything that plays, plus the room the wall itself paused; when nothing plays, the best paused one.
+  const showing = sorted.filter((r) => r.state === 'Playing' || r.id === keep);
+  return (showing.length ? showing : sorted.slice(0, 1)).map((lead) => {
+    const others = Math.max(0, lead.members.length - 1);
+    const rooms = others === 0 ? lead.name : `${lead.name} + ${others} ${others === 1 ? 'room' : 'rooms'}`;
+    const title = lead.title.trim();
+    const status = lead.state === 'Playing' ? 'playing' : 'paused';
+    return {
+      room: lead.id,
+      // A speaker with no title says which speaker and whether it plays, and invents no track (ISC-164).
+      title: title || rooms,
+      by: lead.artist.trim() || (title ? lead.name : status === 'playing' ? 'Playing' : 'Paused'),
+      rooms,
+      state: status,
+      members: lead.members,
+      playable: lead.playable,
+    } as WallNowPlaying;
+  });
+}
+
+/** The one the card leads with: the first of `wallNowPlayingAll`. */
+export function wallNowPlaying(state: WallMusicState, shown: string | null = null, keep: string | null = null): WallNowPlaying | null {
+  return wallNowPlayingAll(state, shown, keep)[0] ?? null;
 }
 
 /** The lists on the card itself, and how many more wait in the sheet. */

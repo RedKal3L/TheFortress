@@ -195,6 +195,12 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 }
 .wall-ctl-big svg { width: 36px; height: 36px; fill: var(--surface); }
 .wall-ctl-big:disabled { opacity: .6; }
+.wall-np-count {
+  position: absolute; top: 8px; right: 18px; min-width: 96px; height: 64px; margin: 0; padding: 0 16px; border-radius: 999px;
+  border: 2px solid var(--gold); background: var(--surface-2); color: var(--ink); cursor: pointer; touch-action: manipulation;
+  font: 600 24px var(--wall-serif);
+}
+.wall-music[data-rotating] .wall-label { padding-right: 116px; }
 .wall-music-line { flex: none; font-size: 22px; font-weight: 600; color: var(--accent-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Pass 2 (run ISA F5): back and next beside the big button, and a row of the family's hearted lists. */
 .wall-ctl { align-items: center; }

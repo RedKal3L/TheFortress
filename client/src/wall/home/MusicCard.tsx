@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type MapPanelBlock, type WallMusicList } from '../../api.ts';
 import { musicCard } from './music.ts';
-import { wallKeepRoom, wallMusicChips, wallNowPlaying, wallPlayRooms } from './music-live.ts';
+import { WALL_MUSIC_ROTATE_MS, wallKeepRoom, wallMusicChips, wallNowPlayingAll, wallPlayRooms } from './music-live.ts';
 import { useWallMusic, type WallMusic } from './useWallMusic.ts';
 import { MusicAsk, MusicSheet } from './MusicSheet.tsx';
 
@@ -42,7 +42,19 @@ export function MusicCard({
   const view = musicCard(map, last);
   // The room the wall itself paused, and when: the card keeps it until it is played again or a while passes.
   const [pausedHere, setPausedHere] = useState<{ room: string; at: number } | null>(null);
-  const np = live.state ? wallNowPlaying(live.state, last, wallKeepRoom(live.state, last, pausedHere, Date.now())) : null;
+  // Everything playing, not only the first: the card turns to the next one every few seconds, or on a tap.
+  const all = live.state ? wallNowPlayingAll(live.state, last, wallKeepRoom(live.state, last, pausedHere, Date.now())) : [];
+  const [turn, setTurn] = useState(0);
+  const [taps, setTaps] = useState(0);
+  const ids = all.map((n) => n.room).join('|');
+  useEffect(() => {
+    if (all.length < 2) return;
+    const id = setInterval(() => setTurn((n) => n + 1), WALL_MUSIC_ROTATE_MS);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids, taps]);
+  const slot = all.length ? turn % all.length : 0;
+  const np = all[slot] ?? null;
   const showing = live.state ? np?.room ?? null : view.kind === 'player' ? view.entityId : null;
   useEffect(() => {
     if (showing) setLast(showing);
@@ -50,8 +62,8 @@ export function MusicCard({
 
   if (!live.state) {
     return (
-      <section className="wall-card wall-music" data-wall-card="music" data-playing={view.kind === 'player' && view.state === 'playing' ? 'true' : 'false'} aria-label="Music">
-        <h2 className="wall-label">Music {view.kind === 'player' ? <em>{view.rooms} · {view.state === 'playing' ? 'Playing' : 'Paused'}</em> : null}</h2>
+      <section className="wall-card wall-music" data-wall-card="music" data-playing={view.kind === 'player' && view.state === 'playing' ? 'true' : 'false'} aria-label="Media">
+        <h2 className="wall-label">Media {view.kind === 'player' ? <em>{view.rooms} · {view.state === 'playing' ? 'Playing' : 'Paused'}</em> : null}</h2>
         {view.kind === 'unknown' ? (
           <div className="wall-np wall-np-idle">
             <div className="wall-disc" aria-hidden="true" />
@@ -101,13 +113,17 @@ export function MusicCard({
   const lost = !state.connected && !np;
   return (
     <>
-      <section className="wall-card wall-music" data-wall-card="music" data-music="live" data-playing={np?.state === 'playing' ? 'true' : 'false'} aria-label="Music">
-        <h2 className="wall-label">Music {np ? <em>{np.rooms} · {np.state === 'playing' ? 'Playing' : 'Paused'}</em> : null}</h2>
+      <section className="wall-card wall-music" data-wall-card="music" data-music="live" data-rotating={all.length > 1 ? 'true' : undefined} data-playing={np?.state === 'playing' ? 'true' : 'false'} aria-label="Media">
+        <h2 className="wall-label">Media {np ? <em>{np.rooms} · {np.state === 'playing' ? 'Playing' : 'Paused'}{np.playable ? '' : ' · view only'}</em> : null}</h2>
+        {all.length > 1 ? (
+          <button type="button" className="wall-np-count" data-music="rotate" aria-label={`Showing ${slot + 1} of ${all.length} playing. Show the next`}
+            onClick={() => { setTurn(slot + 1); setTaps((n) => n + 1); }}>{slot + 1} / {all.length}</button>
+        ) : null}
         {np ? (
           <div className="wall-np">
             <div className="wall-disc" aria-hidden="true" />
             <div className="wall-np-words"><b>{np.title}</b><span>{np.by}</span></div>
-            <div className="wall-ctl">
+            {np.playable ? <div className="wall-ctl">
               <button type="button" className="wall-ctl-small" aria-label="Back" data-music="back" disabled={live.busy} onClick={() => control('back')}>{BACK}</button>
               <button
                 type="button"
@@ -121,7 +137,7 @@ export function MusicCard({
                 {np.state === 'playing' ? PAUSE : PLAY}
               </button>
               <button type="button" className="wall-ctl-small" aria-label="Next" data-music="next" disabled={live.busy} onClick={() => control('next')}>{NEXT}</button>
-            </div>
+            </div> : null}
           </div>
         ) : (
           <div className="wall-np wall-np-idle">
