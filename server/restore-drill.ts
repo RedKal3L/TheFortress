@@ -52,6 +52,8 @@ export const NOT_IN_THE_EXPORT: Record<string, string> = {
     "the last good on-this-day set and people list read from the house Immich; Immich is the record, and the next poll rebuilds both within minutes of a restart",
   pensieve_cache:
     'index of the bounded disk cache of thumbnails, previews and faces; the images are copies of what Immich holds, outside the export, and re-read on demand',
+  shopping_lists: 'mirror of the Apple Reminders shopping lists; Reminders is the record and the next Shortcut run rebuilds it',
+  shopping_items: "mirror of the Reminders items, plus the wall's taps not yet applied there; the next Shortcut run rebuilds it",
   _migrations: 'schema ledger — openDb rebuilds it',
   sessions: 'secret — a restore must never resurrect a login',
   agent_tokens: 'secret',

@@ -19,6 +19,7 @@ import type {
   RestorePeople,
   ViewCtx,
 } from '../../module.ts';
+import { shoppingBlock, shoppingConnected, shoppingPanelApi } from './shopping.ts';
 import { DINNER_FILE, dinnerRoutes, exportDinners, insertDinners, panelDinner, readDinners } from './dinner.ts';
 
 const PANEL_ACTOR = {
@@ -181,7 +182,9 @@ function panel(ctx: ViewCtx) {
   const needs = panelItems(ctx.db).length;
   // Tonight's and the next seven days' dinners (dinner.ts), only when one is set.
   const dinner = panelDinner(ctx);
-  return dinner ? { needs, dinner } : { needs };
+  // The Reminders shopping lists (shopping.ts), only once a Shortcut has sent them.
+  const shopping = shoppingConnected(ctx.db) ? shoppingBlock(ctx.db) : undefined;
+  return { needs, ...(dinner ? { dinner } : {}), ...(shopping ? { shopping } : {}) };
 }
 
 function panelItems(db: DB): GroceryPanelItem[] {
@@ -226,6 +229,8 @@ async function panelBody(ctx: PanelApiCtx): Promise<Record<string, unknown>> {
 }
 
 async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
+  const shopping = await shoppingPanelApi(ctx);
+  if (shopping) return shopping;
   if (ctx.method === 'GET' && ctx.subPath === '/state') {
     return json(panelState(ctx.db));
   }
@@ -419,6 +424,10 @@ export const grocery: BurrowModule = {
     {
       name: 'grocery/003_dinner.sql',
       sql: readFileSync(join(import.meta.dir, '003_dinner.sql'), 'utf8'),
+    },
+    {
+      name: 'grocery/004_shopping.sql',
+      sql: readFileSync(join(import.meta.dir, '004_shopping.sql'), 'utf8'),
     },
   ],
   routes: [
