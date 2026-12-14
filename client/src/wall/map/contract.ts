@@ -34,9 +34,9 @@ export const WALL_MAP_WIPE_MS = 700;
 /** The house's own words; the film's are never drawn (parent ISC-108). */
 export const WALL_MAP_WORDS = {
   cartoucheTop: 'THE FAMILY’S',
-  cartoucheTitle: 'Map of the Burrow',
+  cartoucheTitle: 'Map of the Fortress',
   cartoucheSub: 'drawn by the house itself',
-  floor1: 'THE GROUND FLOOR',
+  floor1: 'THE HOUSE',
   floor2: 'UPSTAIRS',
 } as const;
 

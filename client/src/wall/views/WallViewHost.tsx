@@ -1,6 +1,6 @@
 /**
  * What the wall's three doors open (run ISA burrow-wall-command-center, F2):
- * THE DAY, FAMILY and THE HOUSE, each filling the 1920x1080 stage with one Home
+ * THE DAY, RECIPES, WEATHER and THE HOUSE (and FAMILY, opened by a ring), each filling the 1920x1080 stage with one Home
  * control, hosting the Burrow's existing wall sections rather than redrawing
  * them. `WALL_BLOCK_PLACES` in the contract says which block sits behind which
  * door; `WALL_DOOR_BLOCKS` below is the same list, read from it, so a block the
@@ -16,6 +16,8 @@ import { createWallAutoView, type WallAutoView } from './auto-view.ts';
 import { WallDayDoor } from './WallDayDoor.tsx';
 import { shareWallZone, WallFamily } from './WallFamily.tsx';
 import { WallHouse } from './WallHouse.tsx';
+import { WallRecipes } from '../recipes/WallRecipes.tsx';
+import { WallWeather } from '../weather/WallWeather.tsx';
 import { WallNote } from '../note/WallNote.tsx';
 import { wallNoteUse } from '../note/use.ts';
 import '../wall-views.css';
@@ -44,6 +46,10 @@ export function WallViewHost({ view, panel: given, panelAsked = 0, houseAnswer, 
         <WallDayDoor panel={panel} onHome={onHome} onMemories={onMemories} />
       ) : view === 'family' ? (
         <WallFamily panel={panel} panelAsked={panelAsked} reload={reload} onHome={onHome} focusPerson={focusPerson} />
+      ) : view === 'recipes' ? (
+        <WallRecipes onHome={onHome} />
+      ) : view === 'weather' ? (
+        <WallWeather panel={panel} onHome={onHome} />
       ) : (
         // THE HOUSE draws its own bar, so its Home wipes the Map's ink before the board returns (ISC-2).
         <WallHouse panel={panel} panelAsked={panelAsked} answer={houseAnswer} onHome={onHome} />

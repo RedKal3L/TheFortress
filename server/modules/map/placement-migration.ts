@@ -49,7 +49,7 @@ export function reprojectV2MapEntity<T extends LegacyPlacedEntity>(row: T): T {
   if (!row.room || row.x === null || row.y === null || (row.floor !== undefined && row.floor !== 2)) return row;
   const old = MAP_PLAN_V2.rooms[row.room as keyof typeof MAP_PLAN_V2.rooms];
   const next = MAP_PLAN.rooms[row.room as keyof typeof MAP_PLAN.rooms];
-  if (!old || !next || old.floor !== 2 || next.floor !== 2) return row;
+  if (!old || !next || old.floor !== 2 || (next.floor as number) !== 2) return row;
   const oldX = row.x * MAP_PLAN_V2.canvas.width / 100;
   const oldY = row.y * MAP_PLAN_V2.canvas.height / 100;
   const projected = {

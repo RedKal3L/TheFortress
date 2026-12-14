@@ -20,6 +20,7 @@ import type {
   ViewCtx,
 } from '../../module.ts';
 import { shoppingBlock, shoppingConnected, shoppingPanelApi } from './shopping.ts';
+import { recipesPanelApi } from './recipes.ts';
 import { DINNER_FILE, dinnerRoutes, exportDinners, insertDinners, panelDinner, readDinners } from './dinner.ts';
 
 const PANEL_ACTOR = {
@@ -231,6 +232,8 @@ async function panelBody(ctx: PanelApiCtx): Promise<Record<string, unknown>> {
 async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
   const shopping = await shoppingPanelApi(ctx);
   if (shopping) return shopping;
+  const recipes = await recipesPanelApi(ctx);
+  if (recipes) return recipes;
   if (ctx.method === 'GET' && ctx.subPath === '/state') {
     return json(panelState(ctx.db));
   }

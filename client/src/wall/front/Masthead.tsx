@@ -1,32 +1,25 @@
 /**
- * The Daily Planet masthead.
- * Uses the provided logo image. Falls back to text if the image fails to load.
- *
- * Place the image at: client/public/wall/daily-planet-masthead.png
- * (or adjust the src path below to match your public folder layout)
+ * The Daily Burrow's masthead (run ISA wall-kit F5, ISC-40):
+ * lane F's file. The family's own title, painted in the kit (lane B's root
+ * picture `masthead`, 1800 by 250), drawn 1400 wide as the approved mockup
+ * shows it, so its smallest lettering stays over 20 px. It is no photograph:
+ * test/wall-memories.test.tsx names this file among the wall's pictures that
+ * are not memories. When the kit holds no masthead, or its file will not load,
+ * the title is set in the wall's own serif instead, never an empty box.
  */
 import { useState } from 'react';
+import { kitPicture, type KitLists } from '../kit/kit.ts';
 
+/** The masthead's size on the page, in CSS px: the kit's 1800 by 250 at 1400 wide. */
 export const MASTHEAD_PX = { width: 1400, height: 194 } as const;
 
-const MASTHEAD_SRC = '/wall/daily-planet-masthead.png';
-
-export function Masthead() {
-  const [failed, setFailed] = useState(false);
-  if (failed) {
-    return <h1 className="wall-front-title">The Daily Planet</h1>;
-  }
+export function Masthead({ kit }: { kit?: KitLists }) {
+  const picture = kitPicture('root', 'masthead', 'card', kit);
+  const [failed, setFailed] = useState<string | null>(null);
+  if (!picture || failed === picture.src) return <h1 className="wall-front-title">The Daily Burrow</h1>;
   return (
     <h1 className="wall-front-title">
-      <img
-        className="wall-front-masthead"
-        src={MASTHEAD_SRC}
-        alt="The Daily Planet"
-        width={MASTHEAD_PX.width}
-        height={MASTHEAD_PX.height}
-        draggable={false}
-        onError={() => setFailed(true)}
-      />
+      <img className="wall-front-masthead" src={picture.src} alt="The Daily Burrow" width={MASTHEAD_PX.width} height={MASTHEAD_PX.height} draggable={false} onError={() => setFailed(picture.src)} />
     </h1>
   );
 }

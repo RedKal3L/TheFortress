@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type MapPanelBlock, type WallMusicList } from '../../api.ts';
 import { musicCard } from './music.ts';
-import { WALL_MUSIC_ROTATE_MS, wallKeepRoom, wallMusicChips, wallNowPlayingAll, wallPlayRooms } from './music-live.ts';
+import { WALL_MUSIC_FADE_MS, WALL_MUSIC_ROTATE_MS, wallKeepRoom, wallMusicChips, wallNowPlayingAll, wallPlayRooms } from './music-live.ts';
 import { useWallMusic, type WallMusic } from './useWallMusic.ts';
 import { MusicAsk, MusicSheet } from './MusicSheet.tsx';
 
@@ -53,7 +53,17 @@ export function MusicCard({
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids, taps]);
-  const slot = all.length ? turn % all.length : 0;
+  // The turn asks for a room; the card fades out, swaps and fades in, so two rooms never flash over one another.
+  const target = all.length ? turn % all.length : 0;
+  const [shownSlot, setShownSlot] = useState(0);
+  const [fading, setFading] = useState(false);
+  useEffect(() => {
+    if (target === shownSlot) return;
+    setFading(true);
+    const id = setTimeout(() => { setShownSlot(target); setFading(false); }, WALL_MUSIC_FADE_MS);
+    return () => clearTimeout(id);
+  }, [target, shownSlot]);
+  const slot = Math.min(shownSlot, Math.max(0, all.length - 1));
   const np = all[slot] ?? null;
   const showing = live.state ? np?.room ?? null : view.kind === 'player' ? view.entityId : null;
   useEffect(() => {
@@ -113,7 +123,7 @@ export function MusicCard({
   const lost = !state.connected && !np;
   return (
     <>
-      <section className="wall-card wall-music" data-wall-card="music" data-music="live" data-rotating={all.length > 1 ? 'true' : undefined} data-playing={np?.state === 'playing' ? 'true' : 'false'} aria-label="Media">
+      <section className="wall-card wall-music" data-wall-card="music" data-music="live" data-rotating={all.length > 1 ? 'true' : undefined} data-fading={fading ? 'true' : undefined} data-playing={np?.state === 'playing' ? 'true' : 'false'} aria-label="Media">
         <h2 className="wall-label">Media {np ? <em>{np.rooms} · {np.state === 'playing' ? 'Playing' : 'Paused'}{np.playable ? '' : ' · view only'}</em> : null}</h2>
         {all.length > 1 ? (
           <button type="button" className="wall-np-count" data-music="rotate" aria-label={`Showing ${slot + 1} of ${all.length} playing. Show the next`}

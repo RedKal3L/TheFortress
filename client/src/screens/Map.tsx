@@ -572,58 +572,25 @@ const scribbleAt = (x: number, z: number) => ({
   x: (x - canvas.minX) * canvas.scale,
   y: (z - canvas.minZ) * canvas.scale,
 });
-const scribbleOpening = (floor: 1 | 2, id: string, dx = 0, dz = 0) => {
-  const opening = MAP_PLAN.openings[floor].find((item) => item.id === id);
-  if (!opening) throw new Error(`Missing Map scribble opening: ${id}`);
-  return scribbleAt(opening.x + dx, opening.z + dz);
-};
-const scribbleFurniture = (floor: 1 | 2, id: string) => {
-  const furniture = MAP_PLAN.furniture[floor].find((item) => item.id === id);
-  if (!furniture) throw new Error(`Missing Map scribble furniture: ${id}`);
-  return furniture;
-};
-// dx/dz shift a scribble from its room's center in metres; the text starts at
-// its anchor and runs right, so a room name shifts left to sit centred.
-const scribbleRoom = (id: keyof typeof MAP_PLAN.rooms, dx = 0, dz = 0) => ({
-  x: MAP_PLAN.rooms[id].center.x + dx * canvas.scale,
-  y: MAP_PLAN.rooms[id].center.y + dz * canvas.scale,
-});
-const tvBookcase = scribbleFurniture(1, 'bookcase');
-const coffeeRun = scribbleFurniture(1, 'kitchen-l-counter');
-const diningTable = scribbleFurniture(1, 'dining');
 
-export const MAP_SCRIBBLES: Record<1 | 2, readonly MapScribble[]> = {
-  1: [
-    { text: 'Sony TV', ...scribbleAt(tvBookcase.x, tvBookcase.z), rotate: -90 },
-    { text: 'coffee', ...scribbleAt(coffeeRun.x + coffeeRun.w / 2 - .225,
-      coffeeRun.z + coffeeRun.d / 2 - .4) },
-    { text: 'front door', ...scribbleOpening(1, 'front_door', 0, -.45) },
-    { text: 'back door', ...scribbleOpening(1, 'bay_door', 0, .45) },
-    { text: 'garage door', ...scribbleOpening(1, 'garage_doorway', -.45, .4), onParch: true },
-    { text: 'entry', ...scribbleRoom('entry', -.55, -.15), rotate: -3 },
-  ],
-  2: [{ text: 'hallway', ...scribbleRoom('hallway', -.6, -.15), rotate: -2 }],
-};
+// The Fortress house has no hand-written margin notes yet (the sample house's "Sony TV", "coffee" and
+// door scribbles were tied to its furniture). Add { text, x, y } notes here, in plan-canvas pixels.
+export const MAP_SCRIBBLES: Record<1 | 2, readonly MapScribble[]> = { 1: [], 2: [] };
 
 // Painted-floor label positions. These move only the printed names; room
 // polygons, device coordinates, crops, and touch regions stay on the plan.
 const labelAt = scribbleAt;
+void labelAt;
+const small = (id: keyof typeof MAP_PLAN.rooms, size: 'tight' | 'tiny') => ({ ...MAP_PLAN.rooms[id].center, size });
 export const MAP_ROOM_LABEL_OVERRIDES: Record<string, { x: number; y: number; rotate?: number; size?: 'tight' | 'tiny'; lines?: readonly string[] }> = {
-  dining: { ...labelAt(diningTable.x, diningTable.z), size: 'tight' },
-  kitchen: { ...MAP_PLAN.rooms.kitchen.center },
-  living: { ...MAP_PLAN.rooms.living.center },
-  study: { ...MAP_PLAN.rooms.study.center },
-  pantry: { ...MAP_PLAN.rooms.pantry.center, size: 'tight' },
-  'guest-bath': { ...MAP_PLAN.rooms['guest-bath'].center, size: 'tiny' },
-  stairs1: { ...MAP_PLAN.rooms.stairs1.center, size: 'tight' },
-  master: { ...MAP_PLAN.rooms.master.center },
-  'master-bath': { ...MAP_PLAN.rooms['master-bath'].center },
-  'kids-1': { ...MAP_PLAN.rooms['kids-1'].center, size: 'tight' },
-  laundry: { ...MAP_PLAN.rooms.laundry.center, size: 'tiny' },
-  bath: { ...MAP_PLAN.rooms.bath.center, size: 'tiny', lines: ['Family', 'Bath'] },
-  playroom: { ...MAP_PLAN.rooms.playroom.center, size: 'tight' },
-  'kids-2': { ...MAP_PLAN.rooms['kids-2'].center },
-  stairs2: { ...MAP_PLAN.rooms.stairs2.center, size: 'tight' },
+  kitchen2: small('kitchen2', 'tight'),
+  passage: small('passage', 'tiny'),
+  utilities: small('utilities', 'tight'),
+  closets: { ...small('closets', 'tiny'), lines: ['Clos-', 'ets'] },
+  closet: small('closet', 'tiny'),
+  hallbath: small('hallbath', 'tight'),
+  masterbath: small('masterbath', 'tight'),
+  porch: small('porch', 'tight'),
 };
 
 const position = (x: number, y: number): MapPosition => ({
@@ -1004,7 +971,7 @@ export function FloorPlan({
   });
   const fans = (pinBounds ? fitMapPins(pins, pinBounds) : null) ?? fanMapPins(pins, MAP_FLOOR_PIN_GAP);
   const roomLabels = floor.rooms.filter(
-    (room) => room.id !== 'entry' && room.id !== 'hallway',
+    (room) => room.id !== 'foyer' && room.id !== 'hallway',
   );
 
   return (

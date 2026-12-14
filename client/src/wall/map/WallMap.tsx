@@ -22,7 +22,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import type { MapDevice, MapPanelBlock, MapSpell, MapSpellVerb } from '../../api.ts';
 import { mapSpellVerb } from '../../screens/Map.tsx';
 import { MAP_HOUSE_BOX } from '../../screens/map-house.ts';
-import { WALL_MAP_DRAW_MS, WALL_MAP_WIPE_MS, WALL_MAP_WORDS, type WallMapInk } from './contract.ts';
+import { MAP_PLAN } from '../../../../server/modules/map/plan.ts';
+import { WALL_MAP_DRAW_MS, WALL_MAP_WIPE_MS, WALL_MAP_WORDS, type WallMapInk, type WallMapOrientation } from './contract.ts';
 import { WallMapFloor } from './WallMapFloor.tsx';
 import { DogsGlyph } from './glyphs.tsx';
 import { layoutFloor } from './marks.ts';
@@ -34,14 +35,16 @@ import './wall-map.css';
  */
 export const WALL_MAP_SHEET = { width: 1888, height: 998 } as const;
 const LEFT_W = 560;
-const FLOOR_W = (WALL_MAP_SHEET.width - LEFT_W) / 2;
+/** The floors the house has: the Fortress is one story, so the second page and the floor switch are not drawn. */
+export const WALL_MAP_FLOORS: readonly (1 | 2)[] = Object.values(MAP_PLAN.rooms).some((room) => (room.floor as number) === 2) ? [1, 2] : [1];
+const FLOOR_W = (WALL_MAP_SHEET.width - LEFT_W) / WALL_MAP_FLOORS.length;
 const FLOOR_TOP = 70;
 /** The paper kept under each floor's box. */
 const FLOOR_FOOT = 6;
 const FLOOR_H = WALL_MAP_SHEET.height - FLOOR_TOP - FLOOR_FOOT;
 /** Each floor's box: the house's own aspect at the height the sheet leaves (S = height / MAP_HOUSE_BOX.h). */
 export const WALL_MAP_FLOOR_BOX = {
-  width: Math.round(MAP_HOUSE_BOX.w * (FLOOR_H / MAP_HOUSE_BOX.h)),
+  width: Math.min(Math.floor(FLOOR_W), Math.round(MAP_HOUSE_BOX.w * (FLOOR_H / MAP_HOUSE_BOX.h))),
   height: FLOOR_H,
 } as const;
 const FLOOR_LEFT = Math.round((FLOOR_W - WALL_MAP_FLOOR_BOX.width) / 2);
@@ -69,18 +72,21 @@ const SIDE_ROOM = {
   width: WALL_MAP_SHEET.width - SIDE_MARGIN - (WALL_MAP_FOLD_STRIP + SIDE_GUTTER + WALL_MAP_SIDE_COLUMN_MIN + SIDE_GUTTER),
   height: WALL_MAP_SHEET.height - 2 * SIDE_MARGIN,
 };
-/** The turned house is MAP_HOUSE_BOX.h wide and MAP_HOUSE_BOX.w tall. */
-const SIDE_S = Math.min(SIDE_ROOM.width / MAP_HOUSE_BOX.h, SIDE_ROOM.height / MAP_HOUSE_BOX.w);
+/** A tall house is turned a quarter turn when folded so its long side runs across; a wide one (the Fortress) stays upright. */
+export const WALL_MAP_SIDE_ORIENTATION: WallMapOrientation = MAP_HOUSE_BOX.w > MAP_HOUSE_BOX.h ? 'upright' : 'sideways';
+const SIDE_W = WALL_MAP_SIDE_ORIENTATION === 'sideways' ? MAP_HOUSE_BOX.h : MAP_HOUSE_BOX.w;
+const SIDE_H = WALL_MAP_SIDE_ORIENTATION === 'sideways' ? MAP_HOUSE_BOX.w : MAP_HOUSE_BOX.h;
+const SIDE_S = Math.min(SIDE_ROOM.width / SIDE_W, SIDE_ROOM.height / SIDE_H);
 /** The sideways floor's box on the sheet, and which side of the room bound it. */
 export const WALL_MAP_SIDE_BOX = (() => {
-  const width = Math.floor(MAP_HOUSE_BOX.h * SIDE_S);
-  const height = Math.floor(MAP_HOUSE_BOX.w * SIDE_S);
+  const width = Math.floor(SIDE_W * SIDE_S);
+  const height = Math.floor(SIDE_H * SIDE_S);
   return {
     left: WALL_MAP_SHEET.width - SIDE_MARGIN - width,
     top: SIDE_MARGIN + Math.floor((SIDE_ROOM.height - height) / 2),
     width,
     height,
-    bound: (SIDE_ROOM.height / MAP_HOUSE_BOX.w <= SIDE_ROOM.width / MAP_HOUSE_BOX.h ? 'height' : 'width') as 'height' | 'width',
+    bound: (SIDE_ROOM.height / SIDE_H <= SIDE_ROOM.width / SIDE_W ? 'height' : 'width') as 'height' | 'width',
   };
 })();
 /** The column beside it, from the strip's gutter to the floor's. */
@@ -408,7 +414,7 @@ const floorName = (floor: 1 | 2) => (floor === 1 ? WALL_MAP_WORDS.floor1 : WALL_
 function FloorSwitch({ shown, onPick }: { shown: 1 | 2; onPick: (floor: 1 | 2) => void }) {
   return (
     <div className="wall-map-switch" role="group" aria-label="Which floor the map shows">
-      {([1, 2] as const).map((floor) => {
+      {WALL_MAP_FLOORS.map((floor) => {
         const on = shown === floor;
         return (
           <button
@@ -455,8 +461,8 @@ export function WallMap(props: WallMapProps) {
   latest.current = state;
   useEffect(() => {
     if (ink !== 'rest' || fold.folded) return;
-    const timers = ([1, 2] as const).map((floor, i) => window.setTimeout(() => {
-      layoutFloor(latest.current, floor, WALL_MAP_SIDE_BOX.width, WALL_MAP_SIDE_BOX.height, 'sideways');
+    const timers = WALL_MAP_FLOORS.map((floor, i) => window.setTimeout(() => {
+      layoutFloor(latest.current, floor, WALL_MAP_SIDE_BOX.width, WALL_MAP_SIDE_BOX.height, WALL_MAP_SIDE_ORIENTATION);
     }, 400 + i * 300));
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, [ink, fold.folded]);
@@ -574,7 +580,7 @@ export function WallMap(props: WallMapProps) {
                   <span><Written text={floorName(shownFloor)} start={.05} step={.02} /></span>
                   <em>{lit} {lit === 1 ? 'candle' : 'candles'} lit</em>
                 </h3>
-                <FloorSwitch shown={shownFloor} onPick={pickFloor} />
+                {WALL_MAP_FLOORS.length > 1 ? <FloorSwitch shown={shownFloor} onPick={pickFloor} /> : null}
                 <button type="button" className="wall-map-side-replay" data-wall-map-side-replay="" onClick={() => { fold.redraw(); onReplay(); }}>
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" /></svg>
                   Draw it again
@@ -584,7 +590,7 @@ export function WallMap(props: WallMapProps) {
                 style={{ left: WALL_MAP_SIDE_BOX.left - sideLeft, top: WALL_MAP_SIDE_BOX.top, width: WALL_MAP_SIDE_BOX.width, height: WALL_MAP_SIDE_BOX.height }}>
                 <WallMapFloor
                   floor={shownFloor}
-                  orientation="sideways"
+                  orientation={WALL_MAP_SIDE_ORIENTATION}
                   state={state}
                   busy={busy}
                   ink={ink}
@@ -598,10 +604,10 @@ export function WallMap(props: WallMapProps) {
               </div>
             </section>
           );
-        })() : ([1, 2] as const).map((floor) => {
+        })() : WALL_MAP_FLOORS.map((floor) => {
           const lit = wallMapLit(state, floor);
           return (
-            <section key={floor} className={`wall-map-panel wall-map-floor-panel wall-map-floor-${floor}`} aria-label={floor === 1 ? WALL_MAP_WORDS.floor1 : WALL_MAP_WORDS.floor2}>
+            <section key={floor} className={`wall-map-panel wall-map-floor-panel wall-map-floor-${floor}${WALL_MAP_FLOORS.length === 1 ? ' wall-map-floor-only' : ''}`} aria-label={floor === 1 ? WALL_MAP_WORDS.floor1 : WALL_MAP_WORDS.floor2}>
               <div className="wall-map-crease" aria-hidden="true" />
               <h3 className="wall-map-fhead" data-wall-map-floor-head={floor}>
                 <span><Written text={floor === 1 ? WALL_MAP_WORDS.floor1 : WALL_MAP_WORDS.floor2} start={.9} step={.03} /></span>

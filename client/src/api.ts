@@ -1719,6 +1719,9 @@ export type GroceryDinner = { day: string; dish: string };
 /** One item on a Reminders shopping list; `pending` = added on the wall, not yet in Reminders. */
 export type GroceryShoppingItem = { id: string; title: string; pending: boolean };
 /** The Apple Reminders shopping lists, one per store (server/modules/grocery/shopping.ts). */
+export type RecipeSummary = { id: string; title: string; serves: string; time: string; tags: string[] };
+export type Recipe = RecipeSummary & { ingredients: string[]; steps: string[] };
+export type RecipeList = { recipes: RecipeSummary[]; tags: string[]; writable: boolean };
 export type GroceryShopping = { lists: { name: string; items: GroceryShoppingItem[] }[] };
 export type GroceryPanelBlock = {
   needs: number;
@@ -3656,6 +3659,25 @@ export const api = {
   /** Add a shopping item at the wall; the Shortcut puts it in Reminders on its next run. */
   panelShoppingAdd: (list: string, title: string) =>
     call<{ id: string }>('/api/panel/m/grocery/shopping/items', { method: 'POST', body: JSON.stringify({ list, title }) }),
+  /** The shopping lists and their items, as the wall draws them. */
+  panelShopping: () => call<GroceryShopping>('/api/panel/m/grocery/shopping'),
+  /** The recipes in the wall's recipe folder, without their text. */
+  /** Whether the weather page's radar is set up, and when its picture was taken. The picture is /api/panel/m/map/radar. */
+  panelRadarStatus: () => call<{ on: boolean; at: string | null; ok: boolean; wide: boolean }>('/api/panel/m/map/radar/status'),
+  panelRecipes: () => call<RecipeList>('/api/panel/m/grocery/recipes'),
+  panelRecipe: (id: string) => call<Recipe>(`/api/panel/m/grocery/recipes/${encodeURIComponent(id)}`),
+  /** Write a new recipe note into the folder. */
+  panelRecipeAdd: (input: { title: string; ingredients: string[]; steps: string[] }) =>
+    call<{ id: string }>('/api/panel/m/grocery/recipes', { method: 'POST', body: JSON.stringify(input) }),
+  /** Rewrite a recipe note; the old one is kept in the folder's `.trash`. */
+  panelRecipeUpdate: (id: string, input: { title: string; ingredients: string[]; steps: string[]; serves?: string; time?: string; tags?: string[] }) =>
+    call<{ id: string }>(`/api/panel/m/grocery/recipes/${encodeURIComponent(id)}/update`, { method: 'POST', body: JSON.stringify(input) }),
+  /** Move a recipe note into the folder's `.trash`. */
+  panelRecipeDelete: (id: string) =>
+    call<{ deleted: boolean }>(`/api/panel/m/grocery/recipes/${encodeURIComponent(id)}/delete`, { method: 'POST', body: '{}' }),
+  /** Put ingredients on a shopping list; the Shortcut puts them in Reminders on its next run. */
+  panelRecipeToList: (id: string, list: string, items: string[]) =>
+    call<{ added: number; already: number }>(`/api/panel/m/grocery/recipes/${encodeURIComponent(id)}/to-list`, { method: 'POST', body: JSON.stringify({ list, items }) }),
   panelTasksToday: () => call<TasksBoard>('/api/panel/m/tasks/today'),
   /** The login-free wall reads the session; its controls go through `tasksWall` with a parent's wall session. */
   panelZoneMode: () => call<ZoneModeView>('/api/panel/m/tasks/zone-mode'),

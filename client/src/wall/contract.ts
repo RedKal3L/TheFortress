@@ -17,18 +17,21 @@ export const WALL_H = 1080;
  * opened from the note on the home board, so the wall never reloads under a
  * hand that is writing.
  */
-export type WallView = 'home' | 'day' | 'family' | 'house' | 'memories' | 'note';
-/** The three doors the dock opens, named, so a new view is never a door by accident. */
-export type WallDoor = 'day' | 'family' | 'house';
+export type WallView = 'home' | 'day' | 'family' | 'recipes' | 'weather' | 'house' | 'memories' | 'note';
+/**
+ * The doors, named, so a new view is never a door by accident. The dock opens day, recipes and house;
+ * `family` (the kids' tasks board) has no dock tile now, and is opened by a person's ring on the home board.
+ */
+export type WallDoor = 'day' | 'family' | 'recipes' | 'weather' | 'house';
 
 /** What GET /api/panel answers. */
 export type WallPanel = Awaited<ReturnType<typeof api.panel>>;
 
-/** The dock, left to right (ISC-28). pat is her button, not a view. */
+/** The dock, left to right (ISC-28). Pat's button no longer has a tile; WEATHER took its place. */
 export const WALL_DOCK = [
   { id: 'day', label: 'THE DAY', sub: 'calendar · photos' },
-  { id: 'family', label: 'FAMILY', sub: 'tasks · verses' },
-  { id: 'pat', label: 'PAT', sub: 'say "Hey Pat" or tap' },
+  { id: 'recipes', label: 'RECIPES', sub: 'meals · prep' },
+  { id: 'weather', label: 'WEATHER', sub: 'now · forecast · radar' },
   { id: 'house', label: 'THE HOUSE', sub: 'the Map · lights · spells' },
 ] as const;
 
@@ -43,7 +46,7 @@ export const WALL_BLOCK_PLACES: Record<string, readonly WallView[]> = {
   owlery: ['home', 'day'],
   tasks: ['home', 'family'],
   scriptorium: ['home', 'family'],
-  map: ['home', 'house'],
+  map: ['home', 'house', 'weather'],
 };
 
 /** Pat, as the page sees her. */

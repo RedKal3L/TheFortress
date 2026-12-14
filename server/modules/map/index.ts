@@ -45,6 +45,7 @@ import {
 import { firstPanelAnswer, withLaneFields } from '../../lib/lane-seams.ts';
 import * as timerStart from './timer-start.ts';
 import * as weather from './weather.ts';
+import { radarPanelApi } from './radar.ts';
 import { houseControlRoutes } from './controls.ts';
 import { dinnerControl, dinnerRoute, isDinnerScript } from './dinner.ts';
 import { sonosMembers } from './music.ts';
@@ -71,19 +72,19 @@ const FLOORS = ([1, 2] as const).map((floor) => ({
 const MOTION_RECENT_MS = 30_000;
 const DOG_RESTING_MS = 20 * 60 * 1_000;
 export const DOG_SENSOR_ROOMS = {
-  dining: 'dining',
-  dining2: 'dining',
-  front_door: 'entry',
+  dining: 'kitchen',
+  dining2: 'kitchen',
+  front_door: 'foyer',
   backyard: null,
-  stairs: 'stairs1',
+  stairs: null,
   hallway_1: 'hallway',
   hallway_2: 'hallway',
-  littles_room: 'kids-1',
-  kids_room_1: 'kids-1',
-  kids_room_2: 'kids-2',
+  littles_room: 'bedroom',
+  kids_room_1: 'bedroom',
+  kids_room_2: 'bedroom',
   kitchen: 'kitchen',
-  playroom: 'playroom',
-  study: 'study',
+  playroom: 'toy',
+  study: 'office',
 } as const satisfies Record<string, string | null>;
 const PANEL_ACTOR = {
   kind: 'agent',
@@ -1500,6 +1501,10 @@ function panelDevice(db: DB, entityId: unknown): void {
 }
 
 async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
+  if (ctx.subPath.startsWith('/radar')) {
+    const radar = await radarPanelApi(ctx);
+    if (radar) return radar;
+  }
   if (ctx.method === 'GET' && ctx.subPath === '/state') {
     const client = await homeAssistant();
     return json(anonymousPanelState(ctx.db, client));

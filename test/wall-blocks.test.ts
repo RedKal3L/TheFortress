@@ -20,8 +20,9 @@ import { musicCard } from '../client/src/wall/home/music.ts';
 import { MusicCard } from '../client/src/wall/home/MusicCard.tsx';
 import { WALL_BLOCK_PLACES, WALL_DOCK, type WallView } from '../client/src/wall/contract.ts';
 
-const VIEWS: readonly WallView[] = ['home', 'day', 'family', 'house'];
-const DOOR_IDS = WALL_DOCK.map((d) => d.id as string).filter((id) => id !== 'pat');
+const VIEWS: readonly WallView[] = ['home', 'day', 'family', 'recipes', 'weather', 'house'];
+// FAMILY has no dock tile now (RECIPES took it), but a person's ring on the home board still opens it.
+const DOOR_IDS = [...WALL_DOCK.map((d) => d.id as string), 'family'];
 
 /** Modules that put a block on the wall and have no place on it. */
 function unplaced(mods: readonly Pick<BurrowModule, 'id' | 'panel'>[], places: Record<string, readonly WallView[]>): string[] {

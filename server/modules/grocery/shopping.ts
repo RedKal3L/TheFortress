@@ -40,10 +40,10 @@ const MAX_LISTS = 30;
 const MAX_ITEMS = 2000;
 const MAX_TITLE = 120;
 
-const PANEL_ACTOR = { kind: 'agent', id: 'panel', name: 'Kitchen panel', scopes: [] } as const satisfies Actor;
+export const PANEL_ACTOR = { kind: 'agent', id: 'panel', name: 'Kitchen panel', scopes: [] } as const satisfies Actor;
 
 export const normTitle = (title: string): string => title.toLowerCase().trim().replace(/\s+/g, ' ');
-const clean = (value: unknown, what: string): string => {
+export const clean = (value: unknown, what: string): string => {
   if (typeof value !== 'string') throw badRequest(`${what} is required`);
   const text = value.trim().replace(/\s+/g, ' ');
   if (!text) throw badRequest(`${what} is required`);
@@ -190,6 +190,29 @@ function body(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
+/**
+ * Put `title` on `list` for the Shortcut to create in Reminders. One row per list and title, so
+ * asking twice (or after a tick) never doubles it. Call inside a transaction.
+ */
+export function addShoppingItem(db: DB, list: string, title: string): { id: string; added: boolean } {
+  const norm = normTitle(title);
+  const at = now();
+  if (!db.query('SELECT 1 FROM shopping_lists WHERE name = ?').get(list)) throw notFound('no such list');
+  const existing = db
+    .query<{ id: string; sync: string }, [string, string]>('SELECT id, sync FROM shopping_items WHERE list_name = ? AND norm_title = ?')
+    .get(list, norm);
+  if (existing) {
+    // Already there (or just ticked): asking again puts it back on the list.
+    if (existing.sync === 'complete') db.query("UPDATE shopping_items SET sync = 'synced', updated_at = ? WHERE id = ?").run(at, existing.id);
+    return { id: existing.id, added: false };
+  }
+  const id = rid('shp');
+  db.query("INSERT INTO shopping_items (id, list_name, title, norm_title, sync, created_at, updated_at) VALUES (?, ?, ?, ?, 'create', ?, ?)")
+    .run(id, list, title, norm, at, at);
+  audit(db, PANEL_ACTOR, 'grocery.shopping.add', id, { list });
+  return { id, added: true };
+}
+
 /** The shopping routes, or null when the path is not one of them. */
 export async function shoppingPanelApi(ctx: PanelApiCtx): Promise<Response | null> {
   if (!ctx.subPath.startsWith('/shopping')) return null;
@@ -229,25 +252,7 @@ export async function shoppingPanelApi(ctx: PanelApiCtx): Promise<Response | nul
     const input = body(await ctx.body());
     const list = clean(input.list, 'list');
     const title = clean(input.title, 'title');
-    const norm = normTitle(title);
-    const at = now();
-    const result = ctx.db.transaction(() => {
-      if (!ctx.db.query('SELECT 1 FROM shopping_lists WHERE name = ?').get(list)) throw notFound('no such list');
-      const existing = ctx.db
-        .query<{ id: string; sync: string }, [string, string]>('SELECT id, sync FROM shopping_items WHERE list_name = ? AND norm_title = ?')
-        .get(list, norm);
-      if (existing) {
-        // Already there (or just ticked): asking again puts it back on the list.
-        if (existing.sync === 'complete') ctx.db.query("UPDATE shopping_items SET sync = 'synced', updated_at = ? WHERE id = ?").run(at, existing.id);
-        return existing.id;
-      }
-      const id = rid('shp');
-      ctx.db
-        .query("INSERT INTO shopping_items (id, list_name, title, norm_title, sync, created_at, updated_at) VALUES (?, ?, ?, ?, 'create', ?, ?)")
-        .run(id, list, title, norm, at, at);
-      audit(ctx.db, PANEL_ACTOR, 'grocery.shopping.add', id, { list });
-      return id;
-    }).immediate();
+    const result = ctx.db.transaction(() => addShoppingItem(ctx.db, list, title).id).immediate();
     return json({ id: result });
   }
 

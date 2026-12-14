@@ -28,6 +28,8 @@ export function wallKeepRoom(state: WallMusicState, shown: string | null, paused
 }
 /** How long the card stays on one playing room before it turns to the next. */
 export const WALL_MUSIC_ROTATE_MS = 8_000;
+/** How long one half of the cross-fade takes: out, then in. */
+export const WALL_MUSIC_FADE_MS = 700;
 /** How many hearted lists sit on the card itself; the rest are in the sheet. */
 export const WALL_MUSIC_CHIPS = 2;
 /** One tap of − or + on a room's volume. */

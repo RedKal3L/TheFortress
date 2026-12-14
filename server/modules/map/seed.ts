@@ -56,31 +56,36 @@ const DOOR_CLASSES = new Set([
 ]);
 const MOTION_CLASSES = new Set(['motion', 'occupancy']);
 
+// Home Assistant area names (lower-cased, underscored) to the Fortress's rooms (server/modules/map/rooms.ts).
 const AREA_ROOMS: Readonly<Record<string, string>> = {
-  kitchen: 'kitchen',
-  living_room: 'living',
-  dining_room: 'dining',
-  entry: 'entry',
-  guest_bathroom: 'guest-bath',
-  pantry: 'pantry',
-  study: 'study',
-  porch: 'porch',
-  front_porch: 'porch',
-  garage: 'garage',
-  stairs: 'stairs1',
-  hallway: 'hallway',
-  upstairs_hall: 'hallway',
-  master_bedroom: 'master',
-  primary_bedroom: 'master',
-  master_bathroom: 'master-bath',
-  primary_bath: 'master-bath',
-  kids_room_1: 'kids-1',
-  kids_room_2: 'kids-2',
-  family_bath: 'bath',
-  kid_bathroom: 'bath',
-  laundry: 'laundry',
-  playroom: 'playroom',
-  g: 'master',
+  patio: 'patio', kitchen: 'kitchen', second_kitchen: 'kitchen2', garage: 'garage',
+  sunroom: 'sunroom', utilities: 'utilities', utility_room: 'utilities', laundry: 'utilities',
+  living_room: 'living', office: 'office', toy_room: 'toy', closets: 'closets', closet: 'closet',
+  bedroom: 'bedroom', kittens_room: 'bedroom', foyer: 'foyer', entry: 'foyer',
+  hallway: 'hallway', hall: 'hallway', hallway_bath: 'hallbath', hall_bath: 'hallbath',
+  hallway_bathroom: 'hallbath', master_bath: 'masterbath', master_bathroom: 'masterbath',
+  master_bedroom: 'master', primary_bedroom: 'master',
+  front_porch: 'porch', porch: 'porch', pool: 'pool', pool_area: 'pool',
+};
+
+// Entities the house owner placed by name; these win over the HA area (2026-12-14).
+const ENTITY_ROOMS: Readonly<Record<string, string>> = {
+  'light.patio_patio_switch_1': 'patio',
+  'light.patio_pool_light_switch_1': 'pool',
+  'switch.pool_light_switch_1': 'pool',
+  'switch.bedroom_light_socket_1': 'master',
+  'switch.christmas_lights_socket_1': 'living',
+  'switch.living_room_light_1_socket_1': 'living',
+  'switch.living_room_light_2_socket_1': 'living',
+  'switch.side_table_socket_1': 'living',
+  'camera.front_door_live_view': 'porch',
+  'camera.garage_entrance': 'garage',
+  'camera.kittens_room': 'bedroom',
+  'camera.living_room': 'living',
+  'camera.office': 'office',
+  'camera.patio_1': 'pool',
+  'camera.patio_2': 'pool',
+  // camera.driveway_live_view and camera.front_yard_live_view are outside the plan: cameras page only
 };
 
 const ROOM_BY_ID: ReadonlyMap<string, MapRoom> = new Map(
@@ -127,41 +132,6 @@ function areaByEntity(areas: HAAreas): Map<string, string | null> {
   return out;
 }
 
-function cameraPlacement(entityId: string): Placement | undefined {
-  const objectId = entityId.slice(entityId.indexOf('.') + 1);
-  if (objectId === 'starter_porch' || objectId.startsWith('starter_porch_')) {
-    return { room: 'porch', floor: 1, x: 52, y: 91 };
-  }
-  if (objectId === 'backyard' || objectId.startsWith('backyard_')) {
-    return { room: 'porch', floor: 1, x: 80, y: 91 };
-  }
-  if (objectId === 'starter_kitchen' || objectId.startsWith('starter_kitchen_')) {
-    return { room: 'kitchen', floor: 1, x: 38, y: 16 };
-  }
-  if (objectId.startsWith('starter_dining') || objectId.startsWith('dining')) {
-    return { room: 'dining', floor: 1, x: 24, y: 32 };
-  }
-  if (objectId === 'starter_stairs' || objectId.startsWith('starter_stairs_')) {
-    return { room: 'stairs1', floor: 1, x: 80, y: 59 };
-  }
-  if (objectId === 'starter_entry' || objectId.startsWith('starter_entry_')) {
-    return { room: 'entry', floor: 1, x: 52, y: 80 };
-  }
-  if (objectId === 'starter_hallway' || objectId.startsWith('starter_hallway_')) {
-    return { room: 'hallway', floor: 2, x: 52, y: 80 };
-  }
-  if (
-    objectId === 'kids_room_1'
-    || objectId.startsWith('kids_room_1_')
-  ) {
-    return { room: 'kids-1', floor: 2, x: 28, y: 48 };
-  }
-  if (objectId === 'playroom' || objectId.startsWith('playroom_') || objectId === 'study' || objectId.startsWith('study_')) {
-    return { room: 'playroom', floor: 2, x: 34, y: 80 };
-  }
-  return undefined;
-}
-
 function stableHash(value: string): number {
   let hash = 0x811c9dc5;
   for (let index = 0; index < value.length; index += 1) {
@@ -185,6 +155,10 @@ function areaPlacement(area: string | null | undefined, entityId: string): Place
     ? AREA_ROOMS[area]
     : undefined;
   if (!roomId) return undefined;
+  return roomPlacement(roomId, entityId);
+}
+
+function roomPlacement(roomId: string, entityId: string): Placement {
   const room = ROOM_BY_ID.get(roomId);
   if (!room) throw new Error(`map seed names unknown room ${roomId}`);
   return {
@@ -242,9 +216,9 @@ export function seedMapEntities(
       const kind = deriveMapKind(state);
       if (!kind) continue;
       result.eligible += 1;
-      const placement = kind === 'camera'
-        ? cameraPlacement(state.entity_id)
-          ?? areaPlacement(entityAreas.get(state.entity_id), state.entity_id)
+      const named = ENTITY_ROOMS[state.entity_id];
+      const placement = named
+        ? roomPlacement(named, state.entity_id)
         : areaPlacement(entityAreas.get(state.entity_id), state.entity_id);
 
       const changes = insert.run(

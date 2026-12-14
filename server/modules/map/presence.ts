@@ -23,19 +23,19 @@ import type { HAState, HASync } from '../../ha.ts';
  * is never sent to a client.
  */
 export const PERSON_SENSOR_ROOMS = {
-  dining: 'dining',
-  dining2: 'dining',
+  dining: 'kitchen',
+  dining2: 'kitchen',
   front_door: 'porch',
   backyard: null,
-  stairs: 'stairs1',
+  stairs: null,
   hallway_1: 'hallway',
   hallway_2: 'hallway',
-  littles_room: 'kids-1',
-  kids_room_1: 'kids-1',
-  kids_room_2: 'kids-2',
+  littles_room: 'bedroom',
+  kids_room_1: 'bedroom',
+  kids_room_2: 'bedroom',
   kitchen: 'kitchen',
-  playroom: 'playroom',
-  study: 'study',
+  playroom: 'toy',
+  study: 'office',
 } as const satisfies Record<string, string | null>;
 
 export type PresenceHouse = {

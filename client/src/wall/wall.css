@@ -201,6 +201,10 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
   font: 600 24px var(--wall-serif);
 }
 .wall-music[data-rotating] .wall-label { padding-right: 116px; }
+/* Turning between rooms that play: a fade out, the swap, a fade in, 700 ms each. Opacity only; no colour transitions. */
+.wall-music .wall-np, .wall-music .wall-label em { transition: opacity 700ms ease-in-out; }
+.wall-music[data-fading="true"] .wall-np, .wall-music[data-fading="true"] .wall-label em { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .wall-music .wall-np, .wall-music .wall-label em { transition: none; } }
 .wall-music-line { flex: none; font-size: 22px; font-weight: 600; color: var(--accent-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Pass 2 (run ISA F5): back and next beside the big button, and a row of the family's hearted lists. */
 .wall-ctl { align-items: center; }
@@ -473,7 +477,6 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 .wall-dock { position: absolute; left: 44px; right: 44px; top: 868px; height: 172px; display: flex; gap: 28px; margin: 0; }
 .wall-door-slot { flex: 1; min-width: 0; display: flex; }
 /* Pat's door is the wide one (the mockup's 1.25 share); the pat lane draws the button inside it. */
-.wall-door-slot-pat { flex: 1.25; }
 .wall-door-slot > * { flex: 1; min-width: 0; }
 .wall-door {
   position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 24px;
