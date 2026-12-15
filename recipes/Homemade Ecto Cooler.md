@@ -13,13 +13,13 @@ A quick, bright-green citrus drink inspired by Hi-C Ecto Cooler. This version us
 
 Homemade Ecto Cooler in a glass, with the ingredient container
 
-Ingredients
+##### Ingredients
 ● 4 cups Juicy Juice Orange Tangerine
 ● 1½ cups Minute Maid Lemonade
 ● 4 drops green food coloring
 ● Ice, for serving (optional)
 
-Step-by-step
+##### Instructions:
 
 1. Add the juice. Pour 4 cups of Juicy Juice Orange Tangerine into a pitcher.
 2. Add the lemonade. Pour in 1½ cups of Minute Maid Lemonade.

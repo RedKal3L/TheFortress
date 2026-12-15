@@ -1,3 +1,10 @@
+##### Ingredients:
+
+Pork Butt
+Mojo (Cover Butt)
+
+##### Instructions:
+
 - Marinate overnight - Mojo 
 - Preheat oven to 450 
 - Open Boston Butt

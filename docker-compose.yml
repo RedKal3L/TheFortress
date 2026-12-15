@@ -7,6 +7,7 @@ services:
     build: .
     image: the-fortress:latest
     container_name: the-fortress
+    mac_address: "02:42:56:4a:90:df"
     user: "${UID:-1000}:${GID:-1000}"
     ports:
       - "7780:7780"
@@ -28,6 +29,14 @@ services:
       - path: .env
         required: false
     restart: unless-stopped
+
+    networks:
+      qnet-static-eth0-79e6cc:
+        ipv4_address: 192.168.1.28
+
+networks:
+  qnet-static-eth0-79e6cc:
+    external: true
 
 volumes:
   fortress-data:

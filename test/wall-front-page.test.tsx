@@ -1127,10 +1127,13 @@ describe('what it says', () => {
     expect(lost).toContain('The Calendar Has Not Called In');
     expect(lost).toContain('Two stories held · see within');
     expect(lost).not.toContain("Cora's piano lesson");
-    // A calendar out of step says so too, with when it was last heard.
+    // A calendar whose sync is a little old still prints today's events (relaxed 2026-12-14); only a
+    // calendar with no connected feed is held.
     const stale = text(draw({ panel: panel({ blocks: { calendar: calendar([event('b', "Cora's piano lesson", 60)], { stale: true }) } }) }));
-    expect(stale).toContain('The Calendar Has Not Called In');
-    expect(stale).toContain('One story held · see within');
+    expect(stale).not.toContain('The Calendar Has Not Called In');
+    expect(stale).toContain("Cora's piano lesson");
+    const noFeed = text(draw({ panel: panel({ blocks: { calendar: calendar([event('b', "Cora's piano lesson", 60)], { feeds: [] }) } }) }));
+    expect(noFeed).toContain('The Calendar Has Not Called In');
     // Yesterday's panel, through the wall's one day rule: no event, no dinner, no rings, no weather forecast from it.
     const yesterday = todaysPanel(panel({ today: new Date(NOW.getTime() - 86_400_000).toISOString() }), NOW);
     const held = text(draw({ panel: yesterday }));

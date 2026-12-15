@@ -4,7 +4,7 @@ Cook Time: 20 minutes
 
 Course: DrinksCuisine: AmericanKeyword: homemade mountain dew, mountain dew Servings: 10 Calories: 120kcal Cost: 5
 
-Ingredients:
+##### Ingredients:
 
 - 1 gallon carbonated water
 - 3 cups sugar
@@ -17,7 +17,7 @@ Ingredients:
 - 1/2 lime peel
 - 1/2 lemon peel
 
-Instructions
+##### Instructions:
 
 - Combine your cream of tartar, sugar, and a cup of water. 
 - Place it on a pot on the stove and bring to a boil. Once it starts boiling, lower the heat and allow it to simmer for 20 minutes. Then, turn off the heat and let it cool.  

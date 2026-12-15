@@ -1,6 +1,6 @@
 Here’s a quick pizza dough recipe you can make in about 10 minutes, requiring no long rising time:
 
-Ingredients (makes 1 large or 2 small pizzas):
+##### Ingredients (makes 1 large or 2 small pizzas):
 
 - 1 ½ cups all-purpose flour (or 00 flour for better texture)
 - 1 tsp baking powder
@@ -8,7 +8,7 @@ Ingredients (makes 1 large or 2 small pizzas):
 - 1 tbsp olive oil
 - ½ cup warm water (about 110°F/45°C)
 
-Instructions:
+##### Instructions:
 
 1. Mix Dry Ingredients: In a large bowl, whisk together flour, baking powder, and salt.
 2. Add Wet Ingredients: Make a well in the center, pour in olive oil and warm water. Stir with a spoon or your hands until a dough forms.

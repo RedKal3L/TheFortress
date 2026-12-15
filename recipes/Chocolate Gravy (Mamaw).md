@@ -3,14 +3,14 @@ A simple, old-fashioned chocolate gravy perfect for pouring over warm, buttered 
 Serves: 4
 Cook Time: 5–10 minutes
 
-Ingredients:
+##### Ingredients: 
 - ⅛ cup (2 tablespoons) sugar
 - 2 tablespoons cocoa powder
 - 3 tablespoons all-purpose flour
 - 1½ cups cold water (do not add more)
 - Pinch of salt (optional, if needed)
 
-Instructions:
+##### Instructions:
 1. Combine dry ingredients:  
     In a small saucepan, whisk together the sugar, cocoa powder, and flour until evenly blended.
 2. Add water:  

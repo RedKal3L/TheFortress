@@ -5,7 +5,7 @@ Prep Time: 30 minutes active
 Chill Time: 3–4 hours (or overnight)
 Cook Time: 10–15 minutes
 
-Ingredients:
+##### Ingredients:
 	Dough:
 		- ¾ cup milk, warmed (about 105–110°F)
 		- 1 tablespoon active dry yeast
@@ -20,7 +20,7 @@ Ingredients:
 		- 3 tablespoons pure maple syrup
 		- 1–2 tablespoons milk, cream, or water
 
-  Instructions:
+##### Instructions:
   Step 1: Make the Dough
 		1. In a large bowl, combine warm milk and yeast. Let sit 5 minutes until slightly foamy.
 		2. Stir in sugar, eggs, and vanilla.

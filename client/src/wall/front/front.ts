@@ -277,11 +277,14 @@ export function aheadHeadline(count: number): string {
   return count === 1 ? 'One More Thing Today' : `${title(countWords(count))} More Things Today`;
 }
 
-/** Whether the calendar's news can be printed as today's: it is here, it is today's, and every feed is in step. */
+/**
+ * Whether the calendar's news can be printed as today's: it is here, it is today's, and at least one feed is
+ * connected. A feed that is slow or down, or a sync older than two hours, no longer holds the page back
+ * (the Fortress's owner, 2026-12-14): the events already read are still today's events.
+ */
 export function calendarHeard(calendar: CalendarDayView | null | undefined, now: Date): boolean {
   if (!calendar || calendar.date !== houseDay(now)) return false;
-  const wired = (calendar.feeds ?? []).filter((feed) => feed.state !== 'not_connected');
-  return wired.length > 0 && !calendar.stale && wired.every((feed) => feed.state === 'connected' && !feed.stale);
+  return (calendar.feeds ?? []).some((feed) => feed.state === 'connected');
 }
 
 /** When the calendar was last heard from, in the house's clock, or null. */

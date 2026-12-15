@@ -1,4 +1,4 @@
-Ingredients:
+##### Ingredients:
 
 - 1 lb . lean ground beef
 - 1 c . diced onion
@@ -14,7 +14,7 @@ Ingredients:
 - Basil
 
 
-Instructions:
+##### Instructions:
 
 1. In a large skillet, brown ground beef over medium-low heat.
 2. Drain grease from ground beef, and return it to the skillet.

@@ -1,5 +1,5 @@
 Smoked Gouda Mac and Cheese		
-
+##### Ingredients:
    ◦	1 (12 ounce) package seashell pasta
    ◦	5 tablespoons butter
    ◦	5 tablespoons all-purpose flour
@@ -9,7 +9,7 @@ Smoked Gouda Mac and Cheese
    ◦	4 ounces smoked Gouda cheese, shredded
    	 Add all ingredients to list
 
-Directions:
+##### Instructions:
 - Prep 30 m
 - Cook 15 m
 - Ready In 45 m

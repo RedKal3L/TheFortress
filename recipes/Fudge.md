@@ -18,7 +18,7 @@ Cut up and put in container.
 
 ###### AI Generated Below
 
-Ingredients:
+##### Ingredients:
 - 20 fresh marshmallows
 - 2/3 cup evaporated milk
 - 2 cups sugar
@@ -27,7 +27,7 @@ Ingredients:
 - 12 ounces semi-sweet chocolate chips
 - Flaky sea salt (for topping)
 
-Instructions
+##### Instructions
 1. Prep the pan
 	- Line a square baking dish (8x8 or 9x9) with parchment paper or foil for easy removal.
 2. Melt base ingredients

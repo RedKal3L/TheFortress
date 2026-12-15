@@ -4,7 +4,7 @@ Yield: About 3 dozen cookies
 Bake Temperature: 425°F
 Bake Time: 8–10 minutes
 
-Ingredients
+##### Ingredients: 
 - ½ cup brown sugar
 - ½ cup granulated sugar
 - ½ cup butter, softened
@@ -15,7 +15,7 @@ Ingredients
 - 1 teaspoon cream of tartar
 - Extra sugar (for sprinkling)
 
-Instructions:
+##### Instructions:
 1. Preheat oven to 425°F.
 2. Cream the wet ingredients:  
     In a large bowl, beat together the brown sugar, granulated sugar, butter, and shortening until light and fluffy.

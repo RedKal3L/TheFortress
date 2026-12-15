@@ -3,7 +3,7 @@ Prep Time: 15 minutes
 Cook Time: 30 minutes
 Total Time: 45 minutes
 
-  ##### Ingredients:
+##### Ingredients: 
 
   For the pasta:
 	• 1 pound (450 g) macaroni

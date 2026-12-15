@@ -85,7 +85,13 @@ const ENTITY_ROOMS: Readonly<Record<string, string>> = {
   'camera.office': 'office',
   'camera.patio_1': 'pool',
   'camera.patio_2': 'pool',
-  // camera.driveway_live_view and camera.front_yard_live_view are outside the plan: cameras page only
+};
+
+// Marks the owner set at an exact spot (percent of the plan), outside the walls: the two Ring cameras on the
+// front of the house, one beside the garage and one beside the office (2026-12-14).
+const ENTITY_SPOTS: Readonly<Record<string, { room: string; x: number; y: number }>> = {
+  'camera.driveway_live_view': { room: 'garage', x: 17.5, y: 71.5 },
+  'camera.front_yard_live_view': { room: 'office', x: 31.8, y: 73.2 },
 };
 
 const ROOM_BY_ID: ReadonlyMap<string, MapRoom> = new Map(
@@ -217,7 +223,10 @@ export function seedMapEntities(
       if (!kind) continue;
       result.eligible += 1;
       const named = ENTITY_ROOMS[state.entity_id];
-      const placement = named
+      const spot = ENTITY_SPOTS[state.entity_id];
+      const placement = spot
+        ? { room: spot.room, floor: 1 as const, x: spot.x, y: spot.y }
+        : named
         ? roomPlacement(named, state.entity_id)
         : areaPlacement(entityAreas.get(state.entity_id), state.entity_id);
 
@@ -241,9 +250,32 @@ export function seedMapEntities(
       if (persisted.room === null) result.unsorted += 1;
       else result.placed += 1;
     }
+    placeNamedEntities(db, updatedAt, result);
   })();
 
   return result;
+}
+
+/**
+ * The entities the owner placed by name (ENTITY_ROOMS) that sit unsorted, or in a room the house no
+ * longer has, go to their room. A mark a Keeper placed by hand (placed_by set) is never moved.
+ */
+function placeNamedEntities(db: DB, updatedAt: string, result: MapSeedResult): void {
+  const rows = db.query<{ entity_id: string; room: string | null; placed_by: string | null }, []>(
+    'SELECT entity_id, room, placed_by FROM map_entities',
+  ).all();
+  const move = db.query(
+    'UPDATE map_entities SET room = ?, floor = ?, x = ?, y = ?, updated_at = ? WHERE entity_id = ?',
+  );
+  for (const row of rows) {
+    const exact = ENTITY_SPOTS[row.entity_id];
+    const named = exact?.room ?? ENTITY_ROOMS[row.entity_id];
+    if (!named || row.placed_by !== null) continue;
+    if (row.room !== null && ROOM_BY_ID.has(row.room)) continue;
+    const spot = exact ? { room: exact.room, floor: 1 as const, x: exact.x, y: exact.y } : roomPlacement(named, row.entity_id);
+    move.run(spot.room, spot.floor, spot.x, spot.y, updatedAt, row.entity_id);
+    if (row.room === null) { result.unsorted -= 1; result.placed += 1; }
+  }
 }
 
 function statesFrom(value: unknown, source: string): HAState[] {

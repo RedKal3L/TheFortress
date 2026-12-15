@@ -7,7 +7,7 @@ Prep Time: 30 minutes (+ 8–16 hour brine)
 Cook Time: 2–2½ hours
 Rest Time: 15 minutes
 
- Ingredients:
+ ##### Ingredients:
 	Turkey:
 		- 1 (14–16 pound) frozen young turkey, thawed
 		- Canola oil (for coating)
@@ -27,7 +27,7 @@ Rest Time: 15 minutes
 		- 4 sprigs fresh rosemary
 		- 6 fresh sage leaves
 
-Instructions:
+##### Instructions:
    Step 1: Prepare the Brine
 1. In a large stockpot over medium-high heat, combine:  
 	- Vegetable stock

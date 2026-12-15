@@ -43,7 +43,11 @@ export function MusicCard({
   // The room the wall itself paused, and when: the card keeps it until it is played again or a while passes.
   const [pausedHere, setPausedHere] = useState<{ room: string; at: number } | null>(null);
   // Everything playing, not only the first: the card turns to the next one every few seconds, or on a tap.
-  const all = live.state ? wallNowPlayingAll(live.state, last, wallKeepRoom(live.state, last, pausedHere, Date.now())) : [];
+  // The turn keeps the playing rooms in a fixed order: the room being shown is NOT moved to the front
+  // (that reorder was what made the card flash back and forth). Only a room the wall paused is kept first.
+  const kept = live.state ? wallKeepRoom(live.state, last, pausedHere, Date.now()) : null;
+  const keep = live.state && kept && live.state.rooms.find((r) => r.id === kept)?.state !== 'Playing' ? kept : null;
+  const all = live.state ? wallNowPlayingAll(live.state, null, keep) : [];
   const [turn, setTurn] = useState(0);
   const [taps, setTaps] = useState(0);
   const ids = all.map((n) => n.room).join('|');
@@ -54,16 +58,20 @@ export function MusicCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids, taps]);
   // The turn asks for a room; the card fades out, swaps and fades in, so two rooms never flash over one another.
-  const target = all.length ? turn % all.length : 0;
-  const [shownSlot, setShownSlot] = useState(0);
+  // The shown room is held by its id, so a changing list never moves the card to a different room.
+  const target = all.length ? all[turn % all.length]!.room : null;
+  const [shownRoom, setShownRoom] = useState<string | null>(null);
   const [fading, setFading] = useState(false);
+  const shownHere = shownRoom !== null && all.some((n) => n.room === shownRoom);
   useEffect(() => {
-    if (target === shownSlot) return;
+    if (target === null) return;
+    if (!shownHere) { setShownRoom(target); setFading(false); return; }
+    if (target === shownRoom) return;
     setFading(true);
-    const id = setTimeout(() => { setShownSlot(target); setFading(false); }, WALL_MUSIC_FADE_MS);
+    const id = setTimeout(() => { setShownRoom(target); setFading(false); }, WALL_MUSIC_FADE_MS);
     return () => clearTimeout(id);
-  }, [target, shownSlot]);
-  const slot = Math.min(shownSlot, Math.max(0, all.length - 1));
+  }, [target, shownRoom, shownHere]);
+  const slot = Math.max(0, all.findIndex((n) => n.room === (shownHere ? shownRoom : target)));
   const np = all[slot] ?? null;
   const showing = live.state ? np?.room ?? null : view.kind === 'player' ? view.entityId : null;
   useEffect(() => {

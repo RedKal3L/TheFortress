@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type Recipe, type RecipeList } from '../../api.ts';
 import { WallViewBar } from '../views/WallViewBar.tsx';
 import { RecipeAdd } from './RecipeAdd.tsx';
-import { pageBy, RECIPE_INGREDIENT_ROWS, RECIPE_LIST_PAGE, RECIPE_STEP_LINES, stepLines, storeLabel } from './recipe-pages.ts';
+import { pageBy, RECIPE_INGREDIENT_ROWS, RECIPE_LIST_PAGE, RECIPE_STEP_LINES, stepCost, storeLabel } from './recipe-pages.ts';
 import '../wall-recipes.css';
 
 const POLL_MS = 60_000;
@@ -80,7 +80,7 @@ export function WallRecipes({ onHome }: { onHome: () => void }) {
   }, [note]);
 
   const ingredients = useMemo(() => pageBy((recipe?.ingredients ?? []).map((text, index) => ({ text, index })), () => 1, RECIPE_INGREDIENT_ROWS), [recipe]);
-  const steps = useMemo(() => pageBy((recipe?.steps ?? []).map((text, index) => ({ text, index })), (s) => stepLines(s.text), RECIPE_STEP_LINES), [recipe]);
+  const steps = useMemo(() => pageBy((recipe?.steps ?? []).map((text, index) => ({ text, index })), (s) => stepCost(s.text), RECIPE_STEP_LINES), [recipe]);
   const ingNow = Math.min(ingPage, Math.max(0, ingredients.length - 1));
   const stepNow = Math.min(stepPage, Math.max(0, steps.length - 1));
   const missing = recipe ? recipe.ingredients.filter((_, i) => !done.has(i)) : [];

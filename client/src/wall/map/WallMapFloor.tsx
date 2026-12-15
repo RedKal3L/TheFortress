@@ -21,7 +21,7 @@
 import type { CSSProperties, ReactElement } from 'react';
 import type { MapDevice } from '../../api.ts';
 import { WALL_MAP_DRAW_MS, WALL_MAP_WIPE_MS, type WallMapFloorProps, type WallMapInk } from './contract.ts';
-import { CandleGlyph, EyeGlyph, GramophoneGlyph, PendingRing, PrintGlyph, SwitchGlyph, type CandleState } from './glyphs.tsx';
+import { CandleGlyph, EyeGlyph, GramophoneGlyph, PendingRing, PrintGlyph, type CandleState } from './glyphs.tsx';
 import { RIBBON_REACH_X, RIBBON_REACH_Y, canvasTransform, labelBox, layoutFloor, markBox, meets, ribbonTailBoxes, type Box, type FloorMark, type RoomLabel } from './marks.ts';
 import { PLAN_INK, type PlanInkShape } from './plan-ink.ts';
 import { STILL_TONES, WAVER, strokeWidth } from './plan-still.ts';
@@ -280,7 +280,7 @@ export function WallMapFloor(props: WallMapFloorProps): ReactElement {
         const word = mark.kind === 'media' ? mediaWord(device.state) : null;
         return (
           <button key={mark.key} type="button"
-            className={`wmf-mark wmf-${mark.kind} ${stateClass}${isBusy ? ' is-busy' : ''}`}
+            className={`wmf-mark wmf-${mark.kind === 'switch' ? 'lamp' : mark.kind} ${stateClass}${isBusy ? ' is-busy' : ''}`}
             style={{ left: mark.x, top: mark.y, '--d': ms(times.draw.marks[0] - 100 + i * markStagger) } as Vars}
             data-wmf-devices={device.entity_id}
             data-wmf-room={mark.room}
@@ -290,8 +290,8 @@ export function WallMapFloor(props: WallMapFloorProps): ReactElement {
             aria-busy={isBusy || undefined}
             disabled={disabled}
             onClick={() => press(mark)}>
-            {mark.kind === 'lamp' ? <CandleGlyph state={(device.state === 'on' ? 'on' : device.state === 'off' ? 'off' : 'na') as CandleState} />
-              : mark.kind === 'switch' ? <SwitchGlyph on={device.state === 'on'} reachable={device.state !== 'unavailable'} />
+            {/* the house's smart switches and plugs all work lights, so they are candles too (Alex, 2026-12-14) */}
+            {mark.kind === 'lamp' || mark.kind === 'switch' ? <CandleGlyph state={(device.state === 'on' ? 'on' : device.state === 'off' ? 'off' : 'na') as CandleState} />
               : mark.kind === 'camera' ? <EyeGlyph open={device.state !== 'unavailable'} />
               : <GramophoneGlyph playing={device.state === 'playing'} />}
             {word ? <span className="wmf-word" aria-hidden="true">{word}</span> : null}

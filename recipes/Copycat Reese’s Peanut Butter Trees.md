@@ -17,7 +17,7 @@ Cook Time: 0 minutes
 	- 2 cups semi-sweet chocolate chips
 	- 2 tablespoons coconut oil
 
-Instructions:
+##### Instructions:
 1. Prepare the Pan
 	Line a cookie sheet with parchment paper. Set aside.
 
