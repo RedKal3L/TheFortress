@@ -46,6 +46,7 @@ import { firstPanelAnswer, withLaneFields } from '../../lib/lane-seams.ts';
 import * as timerStart from './timer-start.ts';
 import * as weather from './weather.ts';
 import { radarPanelApi } from './radar.ts';
+import { comingBlock, comingPanelApi, warmComing } from './coming.ts';
 import { houseControlRoutes } from './controls.ts';
 import { dinnerControl, dinnerRoute, isDinnerScript } from './dinner.ts';
 import { sonosMembers } from './music.ts';
@@ -1505,6 +1506,10 @@ async function panelApi(ctx: PanelApiCtx): Promise<Response | null> {
     const radar = await radarPanelApi(ctx);
     if (radar) return radar;
   }
+  if (ctx.subPath.startsWith('/coming/')) {
+    const poster = await comingPanelApi(ctx);
+    if (poster) return poster;
+  }
   if (ctx.method === 'GET' && ctx.subPath === '/state') {
     const client = await homeAssistant();
     return json(anonymousPanelState(ctx.db, client));
@@ -1868,11 +1873,16 @@ export const map: BurrowModule = {
     warmHomeAssistant();
     const client = currentHomeAssistant();
     // The weather is lane D3's (`weather.ts`); while it is off the block is the house state alone.
-    return withLaneFields(anonymousPanelState(
-      ctx.db,
-      client,
-      ctx.today,
-    ), [['weather', weather, () => weather.panelWeather(ctx.db, client, ctx.today)]]);
+    warmComing();
+    return {
+      ...withLaneFields(anonymousPanelState(
+        ctx.db,
+        client,
+        ctx.today,
+      ), [['weather', weather, () => weather.panelWeather(ctx.db, client, ctx.today)]]),
+      // Coming attractions: what Sonarr and Radarr say is on its way (`coming.ts`); `on: false` when neither is set.
+      coming: comingBlock(ctx.today),
+    };
   },
 
   panelApi,

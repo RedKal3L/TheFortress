@@ -72,14 +72,14 @@ export function TodayCard({ calendar, now, places: named }: {
   const card = calendar
     ? todayCard(calendar, now, dinnerOn ? TODAY_BUDGET_WITH_DINNER : TODAY_BUDGET, people ? TODAY_ROW_PX_WITH_PEOPLE : TODAY_ROW_PX)
     : null;
-  useTitleFit(ref, card ? card.rows.map((row) => `${row.id}:${row.kind}:${row.flag ?? ''}:${row.title}`).join('|') : '');
+  useTitleFit(ref, card ? [...card.rows, ...(card.ahead?.rows ?? [])].map((row) => `${row.id}:${row.kind}:${row.flag ?? ''}:${row.title}`).join('|') : '');
   return (
     <section ref={ref} className="wall-card wall-today" data-wall-card="today" aria-label="Today">
       <h2 className="wall-label">Today {card?.count ? <em>{card.count}</em> : null}</h2>
       {!card ? <p className="wall-today-empty">The calendar is not on the wall</p> : (
         <>
           {card.rows.map((row) => (
-            <div key={row.id} className={`wall-ev wall-ev-${row.kind}${row.kind === 'later' && row.time === 'Now' ? ' wall-ev-now' : ''}`} data-today-row={row.kind}>
+            <div key={row.id} className={`wall-ev wall-ev-${row.kind}${row.kind === 'later' && row.time === 'Now' ? ' wall-ev-now' : ''}`} data-today-row={row.kind} data-tone={row.tone}>
               <time>{row.time}</time>
               {people ? <span className="wall-place" data-place="people"><EventPeople title={row.title} past={row.kind === 'past'} work={workOf(calendar, row.id)} /></span> : null}
               <b>
@@ -91,7 +91,19 @@ export function TodayCard({ calendar, now, places: named }: {
             </div>
           ))}
           {card.more ? <p className="wall-today-more" data-today-more="">{card.more}</p> : null}
-          {card.empty ? <p className="wall-today-empty">{card.empty}</p> : null}
+          {card.empty ? <p className="wall-today-empty" data-today-small={card.ahead ? 'true' : undefined}>{card.empty}</p> : null}
+          {card.ahead ? (
+            <div className="wall-today-ahead" data-today-ahead="">
+              <p className="wall-today-ahead-when">Next up · {card.ahead.when}</p>
+              {card.ahead.rows.map((row) => (
+                <div key={row.id} className={`wall-ev wall-ev-${row.kind}`} data-today-row={row.kind} data-tone={row.tone}>
+                  <time>{row.time}</time>
+                  <b><span data-today-title="">{row.title}</span></b>
+                </div>
+              ))}
+              {card.ahead.more ? <p className="wall-today-more" data-today-more="">{card.ahead.more}</p> : null}
+            </div>
+          ) : null}
           {card.notices.length ? (
             <div className="wall-today-notices" role="status">
               {card.notices.map((line) => {

@@ -31,6 +31,17 @@
   --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
   --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
 
+  /* Calendar colours (BURROW_CAL_FAMILY_ICS `Name|colour|link`): shades that read as text and as a bar on the light cards, in every theme. */
+  --cal-purple: #6b3fa0;
+  --cal-orange: #b45309;
+  --cal-green:  #1f7a3d;
+  --cal-maroon: #7a1f33;
+  --cal-blue:   #1f5fb0;
+  --cal-red:    #c1272d;
+  --cal-teal:   #0f766e;
+  --cal-gold:   #8a6d00;
+  --cal-gray:   #55606b;
+
   --page-gutter: 16px;
   --card-padding: 16px;
   --section-gap: 16px;

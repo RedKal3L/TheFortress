@@ -56,6 +56,9 @@ function WallHeaderRow({ now, lost, weather, places = [] }: WallHeaderProps) {
   const timers = room.timers;
   const weatherOn = places.includes('weather') && room.weather && !(lost && timers);
   const dateUnder = weatherOn && timers && !lost;
+  // With the Timer button and the weather both in the row the whole date no longer fits beside a five-character clock
+  // ("10:05 AM" ran off the right edge): the short date takes its place, as it does while timers run.
+  const crowded = weatherOn && places.includes('timer');
   return (
     <header className="wall-header" data-wall-card="header">
       <div className="wall-word">
@@ -68,7 +71,7 @@ function WallHeaderRow({ now, lost, weather, places = [] }: WallHeaderProps) {
       {places.includes('timer') ? <div className="wall-place" data-place="timer"><TimerControl /></div> : null}
       {weatherOn ? <div className="wall-place" data-place="weather"><HeaderWeather weather={weather} now={now} /></div> : null}
       <div className="wall-when">
-        {dateUnder ? null : <div className="wall-date">{timers ? houseShortDate(now) : clock.date}</div>}
+        {dateUnder ? null : <div className="wall-date">{timers || crowded ? houseShortDate(now) : clock.date}</div>}
         <div className="wall-clock">{clock.time}<span>{clock.half}</span></div>
       </div>
     </header>

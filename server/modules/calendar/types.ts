@@ -55,6 +55,9 @@ export type CalendarEvent = {
    * on an event the wall did not add (run ISA wall-kit, ISC-62).
    */
   added_by?: { name: string } | null;
+  /** The named calendar it came from and its colour (`BURROW_CAL_FAMILY_ICS` entries written `Name|colour|link`); absent otherwise. */
+  calendar?: string;
+  tone?: string;
 };
 
 /** One countdown on the wall (run ISA wall-kit F4). */

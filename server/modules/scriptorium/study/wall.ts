@@ -1,6 +1,7 @@
 import type { DB } from '../../../db.ts';
 import { namePeople } from '../../../lib/guests.ts';
 import { dayOf, tz } from '../../calendar/time.ts';
+import { pickVerseOfTheDay } from '../daily-verse.ts';
 import { remembrallWaiting } from './habit.ts';
 import { OWN_ANSWER_SQL } from './answer.ts';
 import { ANSWER_CAP_MS } from './routes.ts';
@@ -61,7 +62,6 @@ export function studyVerseOfTheWeek(db: DB, at: Date): { reference: string; text
     )
     .all();
   if (verses.length === 0) return null;
-  const week = Math.floor(at.getTime() / (7 * 86_400_000));
-  const pick = verses[week % verses.length]!;
+  const pick = pickVerseOfTheDay(verses, at)!;
   return { reference: pick.reference, text: pick.text };
 }

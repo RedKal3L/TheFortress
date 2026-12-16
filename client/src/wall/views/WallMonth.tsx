@@ -147,7 +147,7 @@ function MonthFaces({ title, work, model, size }: { title: string; work: boolean
 function Chip({ chip, work, model }: { chip: MonthChip; work: string; model: MonthModel }) {
   const owner = workOwner(work);
   return (
-    <div className={`wall-month-chip${chip.work ? ' is-work' : ''}${chip.done ? ' is-done' : ''}${chip.dates ? ' has-dates' : ''}`} data-month-chip="">
+    <div className={`wall-month-chip${chip.work ? ' is-work' : ''}${chip.done ? ' is-done' : ''}${chip.dates ? ' has-dates' : ''}`} data-month-chip="" data-tone={chip.tone}>
       <span>
         <time>{chip.time}</time>
         {/* Real spaces either side of the dates, so the line breaks between words, never inside the title. */}
@@ -164,7 +164,7 @@ function Bar({ bar, mark, model }: { bar: MonthBar; mark: string; model: MonthMo
   const cls = ['wall-month-bar', bar.past ? 'is-past' : bar.work ? 'is-work' : 'is-family', bar.startsHere ? '' : 'runs-in', bar.endsHere ? '' : 'runs-on']
     .filter(Boolean).join(' ');
   return (
-    <div className={cls} data-month-bar={bar.id} style={{ gridColumn: `${bar.from + 1} / ${bar.to + 2}`, gridRow: bar.lane + 2 }}>
+    <div className={cls} data-month-bar={bar.id} data-tone={bar.tone} style={{ gridColumn: `${bar.from + 1} / ${bar.to + 2}`, gridRow: bar.lane + 2 }}>
       {bar.startsHere ? null : <Arrow way="left" />}
       {bar.work ? <b className="wall-month-tag">{mark}</b> : null}
       <span className="wall-month-bar-title">
@@ -320,8 +320,16 @@ export function WallMonth({ model, data, kept, failed, now, visible, weather }: 
         <div className="wall-month-more wall-month-probe" data-month-probe="" aria-hidden="true">+9 more</div>
       </div>
       <footer className="wall-month-foot">
-        <span><i className="wall-month-key-family" aria-hidden="true" />Family</span>
-        <span><i className="wall-month-key-work" aria-hidden="true" /><WorkCase />{workOwner(model.work) ? <>{model.work}&rsquo;s work</> : 'Work'}</span>
+        {model.calendars.length
+          ? model.calendars.map((calendar) => (
+            <span key={calendar.name} data-month-key-calendar={calendar.name}><i className="wall-month-key-tone" data-tone={calendar.tone} aria-hidden="true" />{calendar.name}</span>
+          ))
+          : (
+            <>
+              <span><i className="wall-month-key-family" aria-hidden="true" />Family</span>
+              <span><i className="wall-month-key-work" aria-hidden="true" /><WorkCase />{workOwner(model.work) ? <>{model.work}&rsquo;s work</> : 'Work'}</span>
+            </>
+          )}
         <span><i className="wall-month-key-bar" aria-hidden="true" />All day, or several days</span>
         <span className={`wall-month-sync${model.status.warn ? ' is-warn' : ''}`} role="status" data-month-status="">
           <svg className="wall-month-ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
@@ -468,6 +476,7 @@ export function WallDaySheet({ card, mark, onClose, start = SHEET_START, extra =
               key={row.id}
               className={`wall-month-row${row.work ? ' is-work' : ''}${row.done ? ' is-done' : ''}${row.next ? ' is-next' : ''}${faces ? ' has-faces' : ''}`}
               data-month-row=""
+              data-tone={row.tone}
               // A window into a row no page holds whole: moved up to this window's start; the box clips (no scroll).
               style={shown.shift > 0 ? { translate: `0px ${-shown.shift}px` } : undefined}
             >

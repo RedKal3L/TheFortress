@@ -180,8 +180,8 @@ describe('the wall panel and the home screen gain a block, and nothing else move
     const widget = JSON.stringify(calendar.widget({ db: app.db, userId: userId('Alex'), today }));
     // The wall's panel is the same day plus the fields only the wall reads (Phase 56 lane D4's countdowns).
     const wall = calendar.panel!({ db: app.db, userId: '', today }) as Record<string, unknown>;
-    const { countdowns: _countdowns, ...day } = wall;
-    expect(Object.keys(wall).filter((key) => !(key in JSON.parse(widget)))).toEqual(['countdowns']);
+    const { countdowns: _countdowns, upcoming: _upcoming, ...day } = wall;
+    expect(Object.keys(wall).filter((key) => !(key in JSON.parse(widget)) && key !== 'upcoming')).toEqual(['countdowns']);
     const panel = JSON.stringify(day);
     expect(widget).toBe(panel);
     expect(widget).toContain('"pill"');
@@ -191,6 +191,29 @@ describe('the wall panel and the home screen gain a block, and nothing else move
       .then((res) => res.text());
     expect(route).toBe(widget);
 
+    app.db.close();
+  });
+
+  test('an empty day carries the next day that has events (tomorrow before a later day), and a busy day carries none', () => {
+    setSystemTime(new Date(NOW));
+    const app = freshApp();
+    seedFeeds(app.db, NOW);
+    const today = new Date(NOW);
+    const put = (id: string, title: string, day: string) => app.db.query(
+      "INSERT INTO calendar_events (id, feed_id, title, all_day, start_date, end_date, updated_at) VALUES (?, 'family', ?, 1, ?, ?, ?)",
+    ).run(id, title, day, new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10), new Date(NOW).toISOString());
+    const panel = () => calendar.panel!({ db: app.db, userId: '', today }) as { events: unknown[]; upcoming?: { date: string; events: { title: string }[] } };
+
+    expect(panel().upcoming).toBeUndefined();
+    put('family:later', 'Dentist', '2026-09-03');
+    put('family:far', 'Reunion', '2026-09-20');
+    put('family:also', 'Haircut', '2026-09-03');
+    const empty = panel();
+    expect(empty.events).toHaveLength(0);
+    expect(empty.upcoming?.date).toBe('2026-09-03');
+    expect(empty.upcoming?.events.map((event) => event.title).sort()).toEqual(['Dentist', 'Haircut']);
+    put('family:today', 'Today thing', '2026-08-29');
+    expect(panel().upcoming).toBeUndefined();
     app.db.close();
   });
 

@@ -314,3 +314,7 @@
 .wall-week-sfoot .wall-day-dinner-mark { width: 48px; height: 48px; }
 .wall-week-sfoot .wall-day-dinner-mark > .wall-kit-picture { width: 48px; height: 48px; }
 .wall-week-sfoot .wall-day-dinner-word { font-size: 24px; }
+
+/* A named calendar's colour on the week: the block's, the all-day bar's fill (--tone from wall.css). */
+.wall-week-blk[data-tone]:not(.is-past), .wall-week-abar[data-tone]:not(.is-past) { background-color: var(--tone); }
+.wall-week-strip[data-tone] time { color: var(--tone); }

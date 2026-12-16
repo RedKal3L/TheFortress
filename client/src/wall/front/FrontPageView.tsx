@@ -9,9 +9,9 @@
  * number, the date, the edition. The lead story: its headline (or STOP PRESS
  * while a timer runs, ISC-108), the lead photograph (LeadPhoto.tsx) and its
  * caption. The news (ISC-43): the day ahead with each event's faces, tonight's
- * supper, the nearest countdown, the family's note, and the chore report of
- * the girls' rings, each as a short item in words. The foot says what a touch
- * does.
+ * supper, the nearest countdown, the family's note, and the coming
+ * attractions: a row of posters from the house's Sonarr and Radarr
+ * (ComingStrip.tsx). The foot says what a touch does.
  *
  * A story the wall cannot vouch for is not printed stale (ISC-110): when the
  * wall has lost the house, or the calendar is not today's or not in step, the
@@ -26,7 +26,7 @@ import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type RefOb
 import type { CalendarCountdown } from '../../api.ts';
 import type { WallPanel } from '../contract.ts';
 import { houseDay } from '../home/header.ts';
-import { taskRings, tasksPartLine } from '../home/tasks.ts';
+import { ComingStrip } from './ComingStrip.tsx';
 import { EventPeople } from '../people/EventPeople.tsx';
 import { PersonMark } from '../people/PersonMark.tsx';
 import { useWallPeople } from '../people/faces.tsx';
@@ -43,7 +43,7 @@ import { useFrontTimersRunning } from './timers-read.ts';
 import { LeadPhoto, type LeadEntry } from './LeadPhoto.tsx';
 import { Masthead } from './Masthead.tsx';
 import {
-  aheadHeadline, calendarHeard, captionPeople, countWords, dayAhead, frontClock, frontDate, frontEdition, frontIssue,
+  aheadHeadline, calendarHeard, captionPeople, countWords, dayAhead, laterHeadline, frontClock, frontDate, frontEdition, frontIssue,
   heardAt, leadCaption, leadHeadline,
 } from './front.ts';
 import './wall-front.css';
@@ -117,7 +117,10 @@ const TITLE_SIZES = [32, 30, 28, 26, 24] as const;
 const H2_SIZES = [37, 35, 33, 31, 29, 27] as const;
 const WHO_SIZES = [30, 28, 26, 24] as const;
 const STOP_SIZES = [34, 32, 30, 28, 26] as const;
+/** How many countdowns the front page shows. */
+const COUNTDOWNS_SHOWN = 3;
 const COUNT_NAME_SIZES = [28, 26, 24, 22] as const;
+const COUNT_SMALL_NAME_SIZES = [24, 22, 20] as const;
 const GIRL_SIZES = [32, 30, 28, 26, 24, 22] as const;
 
 /**
@@ -143,23 +146,6 @@ function useWholeRows(ref: RefObject<HTMLElement | null>, key: string) {
   }, [ref, key]);
 }
 
-/** The girls' names share one size, the smallest any of them needed, so the chore report reads as one row. */
-function useOneSize(ref: RefObject<HTMLElement | null>, key: string) {
-  useLayoutEffect(() => {
-    const row = ref.current;
-    if (!row) return;
-    const even = () => {
-      const names = [...row.querySelectorAll<HTMLElement>('.wall-front-gname')];
-      const size = Math.min(...names.map((name) => Number.parseFloat(name.style.fontSize) || 32));
-      if (Number.isFinite(size)) for (const name of names) name.style.fontSize = `${size}px`;
-    };
-    even();
-    let live = true;
-    void document.fonts?.ready.then(() => { if (live) even(); });
-    return () => { live = false; };
-  }, [ref, key]);
-}
-
 /** A held story: the wall will not print it stale, and says so. */
 function Held({ head, lines, when }: { head: string; lines: string[]; when: string | null }) {
   return (
@@ -171,14 +157,14 @@ function Held({ head, lines, when }: { head: string; lines: string[]; when: stri
   );
 }
 
-function Countdown({ countdown }: { countdown: CalendarCountdown }) {
+function Countdown({ countdown, small = false }: { countdown: CalendarCountdown; small?: boolean }) {
   const days = countdown.days_left;
   return (
-    <div className="wall-front-count" data-front-countdown={countdown.id} aria-label={`${countdown.label}: ${countdown.words}`}>
+    <div className="wall-front-count" data-front-small={small ? 'true' : undefined} data-front-countdown={countdown.id} aria-label={`${countdown.label}: ${countdown.words}`}>
       {days >= 1 ? <b aria-hidden="true">{days}</b> : <b className="wall-front-count-today" aria-hidden="true">{countdown.words}</b>}
       <span aria-hidden="true">
         {days >= 1 ? <>{days === 1 ? 'day' : 'days'} until</> : null}
-        <Fitted as="b" className="wall-front-count-name" sizes={COUNT_NAME_SIZES} text={countdown.label} />
+        <Fitted as="b" className="wall-front-count-name" sizes={small ? COUNT_SMALL_NAME_SIZES : COUNT_NAME_SIZES} text={countdown.label} />
       </span>
     </div>
   );
@@ -223,31 +209,32 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
   // The day ahead, held unless the calendar is today's and in step.
   const calendar = blocks?.calendar;
   const calendarHeld = lost !== null || !calendarHeard(calendar, now);
-  const ahead = calendarHeld ? { rows: [], more: 0 } : dayAhead(calendar, now);
+  const ahead = calendarHeld ? { rows: [], more: 0, later: null } : dayAhead(calendar, now);
+  // Nothing left today and a later day has events: that day is printed in its place.
+  const shownRows = ahead.rows.length ? ahead.rows : ahead.later?.rows ?? [];
+  const aheadText = ahead.rows.length === 0 && ahead.later ? laterHeadline(ahead.later) : aheadHeadline(ahead.rows.length + ahead.more);
   const lastHeard = heardAt(calendar);
 
   const held = (weatherHeld && lost !== null ? 1 : 0) + (calendarHeld ? 1 : 0);
   const dish = dinnerOn(blocks?.grocery?.dinner, day);
-  const countdown = comingCountdowns(blocks?.calendar?.countdowns, day)[0] ?? null;
+  // The next three, nearest first: the nearest stands large, the two after it in smaller rows.
+  const countdowns = comingCountdowns(blocks?.calendar?.countdowns, day).slice(0, COUNTDOWNS_SHOWN);
+  const countdown = countdowns[0] ?? null;
   const strokes = readNote(blocks?.owlery?.note)?.strokes ?? [];
-  const board = blocks?.tasks;
-  const rings = board ? taskRings(board) : [];
   const headline = (
     <div className="wall-front-hl">
-      <span className="wall-front-headline">{lead ? leadHeadline(lead.shown.slide.year, now) : 'No Live Photos Today'}</span>
+      <span className="wall-front-headline">{lead ? leadHeadline(lead.shown.slide.year, now, lead.shown.slide.from) : 'No Photos Today'}</span>
       {lead ? <span className="wall-front-byline">from the family album</span> : null}
     </div>
   );
   const aheadRef = useRef<HTMLDivElement>(null);
-  const girlsRef = useRef<HTMLDivElement>(null);
-  useOneSize(girlsRef, rings.map((ring) => ring.name).join('|'));
   useWholeRows(aheadRef, ahead.rows.map((row) => `${row.id}:${row.title}`).join('|'));
 
   const caption = lead ? leadCaption(lead.shown.slide, now) : null;
   const faces = lead ? captionPeople(lead.shown.slide, people) : [];
 
   return (
-    <div className="wall-front" data-front="layer" data-front-leaving={leaving ? 'true' : undefined} role="region" aria-label="The Daily Burrow">
+    <div className="wall-front" data-front="layer" data-front-leaving={leaving ? 'true' : undefined} role="region" aria-label="The Daily Planet">
       <div className="wall-front-paper">
         <div className="wall-front-head">
           {weatherHeld ? (
@@ -291,7 +278,7 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
               <LeadPhoto shown={lead.shown} coming={lead.coming} held={motionHeld} onOpen={onOpen} onClipFailed={onClipFailed} />
             ) : (
               <div className="wall-front-nophoto" data-front-nophoto="">
-                <p>No Live Photos from this day in earlier years</p>
+                <p>No photos from this day or this month yet</p>
               </div>
             )}
 
@@ -316,18 +303,18 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
                   <Held
                     head="The Calendar Has Not Called In"
                     lines={[
-                      lost ? 'The wall has lost the house, so the day’s events are not printed.' : `The family calendar has not reached the Burrow${lastHeard ? ` since ${lastHeard}` : ' today'}.`,
+                      lost ? 'The wall has lost the house, so the day’s events are not printed.' : `The family calendar has not reached the Fortress${lastHeard ? ` since ${lastHeard}` : ' today'}.`,
                       'Nothing older is printed in their place.',
                     ]}
                     when={lost ?? (lastHeard ? `Last heard from at ${lastHeard}` : null)}
                   />
                 ) : (
                   <>
-                    <Fitted as="div" className="wall-front-h2" sizes={H2_SIZES} text={aheadHeadline(ahead.rows.length + ahead.more)} />
-                    {ahead.rows.length ? (
+                    <Fitted as="div" className="wall-front-h2" sizes={H2_SIZES} text={aheadText} />
+                    {shownRows.length ? (
                       <div className="wall-front-evs">
-                        {ahead.rows.map((row) => (
-                          <div key={row.id} className="wall-front-e" data-front-event={row.kind}>
+                        {shownRows.map((row) => (
+                          <div key={row.id} className="wall-front-e" data-front-event={row.kind} data-tone={row.tone}>
                             <div className="wall-front-etop">
                               <time>{row.time}{row.kind === 'next' ? <span className="wall-front-soon">{row.flag === 'Happening now' ? 'now' : 'next'}</span> : null}</time>
                               <EventPeople title={row.title} past={false} work={workOf(calendar, row.id)} />
@@ -352,7 +339,7 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
               {countdown ? (
                 <div className="wall-front-item" data-front-item="countdown">
                   <div className="wall-front-kick"><KitPicture place="mark" name="countdown" on="card" size={34} kit={kit} />Counting down</div>
-                  <Countdown countdown={countdown} />
+                  {countdowns.map((one, index) => <Countdown key={one.id} countdown={one} small={index > 0} />)}
                 </div>
               ) : null}
               {strokes.length ? (
@@ -369,29 +356,13 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
               ) : null}
             </div>
 
-            <div className="wall-front-chores" data-front-item="chores">
-              <div className="wall-front-kick">The chore report {board ? <em>{`${tasksPartLine(board)}, as of ${clock.time} ${clock.half}`}</em> : null}</div>
-              {rings.length ? (
-                <div className="wall-front-girls" data-count={rings.length} ref={girlsRef}>
-                  {rings.map((ring) => (
-                    <div key={ring.id} className="wall-front-girl" data-done={ring.finished ? 'true' : 'false'}>
-                      <span className="wall-ring" style={{ '--p': ring.finished ? 100 : ring.pct } as CSSProperties}>
-                        <PersonMark shape="ring" id={ring.id} initial={ring.initial} />
-                        {ring.finished ? <s className="wall-front-tick" aria-hidden="true" /> : null}
-                      </span>
-                      <Fitted as="b" className="wall-front-gname" sizes={GIRL_SIZES} text={ring.name} lines={1} />
-                      <span className="wall-front-gcount">{ring.words}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : <div className="wall-front-sub">{board ? 'No task lists today' : 'No task lists are on the wall today'}</div>}
-            </div>
+            <ComingStrip coming={blocks?.map?.coming} />
           </div>
         </div>
 
         <div className="wall-front-foot">
           <span>{lead ? 'Touch the photograph to open the album at this picture' : 'The family album has no Live Photos for today'}</span>
-          <span className="wall-front-mid">The Daily Burrow · Page one</span>
+          <span className="wall-front-mid">The Daily Planet · Page one</span>
           <span>Touch anywhere else for the board</span>
         </div>
       </div>

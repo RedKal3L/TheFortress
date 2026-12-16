@@ -254,6 +254,7 @@
 .wall-month-foot > span { display: flex; align-items: center; gap: 10px; }
 .wall-month-key-family { width: 8px; height: 28px; border-radius: 3px; background-color: var(--on-cal-family); }
 .wall-month-key-work { width: 8px; height: 28px; border-radius: 3px; background-image: repeating-linear-gradient(180deg, var(--on-cal-work) 0 5px, transparent 5px 9px); }
+.wall-month-key-tone { width: 8px; height: 28px; border-radius: 3px; background-color: var(--tone); }
 .wall-month-key-bar { width: 46px; height: 22px; border-radius: 6px; background-color: var(--on-cal-family); }
 .wall-month-foot .wall-month-case { width: 28px; height: 28px; margin: 0; stroke: var(--on-cal-work); }
 .wall-month-sync { margin-left: auto; color: var(--on-bg); min-width: 0; }
@@ -373,3 +374,10 @@
 .wall-view-bar.has-extra:has(.wall-add-open) .wall-add-open span { font-size: 22px; letter-spacing: 0; }
 .wall-view-bar.has-extra:has(.wall-add-open) .wall-view-name h1 { letter-spacing: .12em; }
 .wall-view-bar.has-extra:has(.wall-add-open) .wall-page-btn:not(.is-on) { min-width: 104px; }
+
+/* A named calendar's colour on the month: the chip's and the sheet row's bar and time, the multi-day bar's fill (--tone from wall.css). */
+.wall-month-chip[data-tone]::before { background-color: var(--tone); background-image: none; }
+.wall-month-chip[data-tone] time { color: var(--tone); }
+.wall-month-bar[data-tone] { background-color: var(--tone); }
+.wall-month-row[data-tone]::before { background-color: var(--tone); background-image: none; }
+.wall-month-row[data-tone] time { color: var(--tone); }

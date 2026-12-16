@@ -84,7 +84,11 @@ function panel(extra: { blocks?: Record<string, unknown>; today?: string } = {})
       calendar: calendar([event('a', 'Lunch out', -150), event('b', "Cora's piano lesson", 60), event('c', 'Delia and Mama swim', 120), event('d', 'Board game evening', 240), event('e', 'Evening walk', 300)],
         { countdowns: [{ id: 'c1', label: 'Lake trip', date: '2026-11-26', days_left: 4, words: '4 days', auto: false }] }),
       grocery: { items: [], dinner: [{ day: DAY, dish: 'Potato soup' }] },
-      map: { weather: { now: { condition: 'partlycloudy', temperature: 61.4, unit: '°F', observed_at: at(-20).toISOString(), stale: false }, forecast: [{ day: DAY, condition: 'partlycloudy', high: 64, low: 45 }], forecast_at: at(-25).toISOString() } },
+      map: { weather: { now: { condition: 'partlycloudy', temperature: 61.4, unit: '°F', observed_at: at(-20).toISOString(), stale: false }, forecast: [{ day: DAY, condition: 'partlycloudy', high: 64, low: 45 }], forecast_at: at(-25).toISOString() },
+        coming: { on: true, ok: true, at: at(-5).toISOString(), items: [
+          { key: 's7', kind: 'show', title: 'Night Harbor', line: 'S02E05', date: DAY, when: 'Tomorrow', poster: '/api/panel/m/map/coming/poster/s7' },
+          { key: 'm3', kind: 'movie', title: 'Orbit', line: 'In theaters', date: DAY, when: 'Fri 25', poster: null },
+        ] } },
       owlery: { flights: [], broadcasts: [], note: NOTE },
       tasks: board,
       pensieve: { status: 'ok', asOf: at(-60).toISOString(), slides: SLIDES, people: PEOPLE, front: { rest: { ...REST_DEFAULT }, live: [] } },
@@ -552,14 +556,22 @@ describe('what it says', () => {
     expect(html).toContain('data-front-countdown="c1"');
     expect(words).toMatch(/4 days until Lake trip/);
     expect(html).toContain('data-front-item="note"');
-    // Six rings, each with a name and a count in words; a finished one says so and wears a tick.
-    expect(html.match(/class="wall-front-girl"/g)?.length).toBe(6);
-    expect(words).toContain('All done!');
-    expect(html).toContain('data-done="true"');
-    expect(html).toContain('wall-front-tick');
+    // Coming attractions: a poster, then the title, then the episode or the kind of release; the day on the poster's foot.
+    expect(words).toContain('Now playing');
+    expect(words).not.toContain('from Sonarr and Radarr');
+    // One show and one film: the rule stands between them.
+    expect(html.match(/data-front-divide=/g)?.length).toBe(1);
+    expect(html.match(/data-front-coming=/g)?.length).toBe(2);
+    expect(html).toContain('src="/api/panel/m/map/coming/poster/s7"');
+    expect(words).toMatch(/Night Harbor S02E05/);
+    expect(words).toMatch(/Orbit In theaters/);
+    expect(words).toContain('Tomorrow');
+    expect(html).not.toContain('wall-front-girl');
     // Nothing missing is drawn as an empty item: no dinner, no countdown, no note says so once, in words.
     const bare = text(draw({ panel: panel({ blocks: { grocery: { items: [] }, owlery: { flights: [], broadcasts: [], note: null }, calendar: calendar([]) } }) }));
     expect(bare).toContain('No supper, countdown or note on the board yet');
+    // Neither app set: the strip says so, once, in words.
+    expect(bare).toContain('Sonarr and Radarr are not connected');
     expect(bare).toContain('Nothing More on the Calendar Today');
   });
 
@@ -660,7 +672,7 @@ describe('what it says', () => {
     expect(turning).toContain(`src="${SLIDES[1]!.src}"`);
   });
 
-  test('still-only day: opens with the day\'s news and the empty Live Photo frame, never showing a still', async () => {
+  test('still-only day: opens with the day\'s news and a still as the lead', async () => {
     const intervals = new Map<number, { run: () => void; ms: number }>();
     let next = 1;
     const dom = installTinyDom({
@@ -687,13 +699,11 @@ describe('what it says', () => {
       const tick = [...intervals.values()].find((entry) => entry.ms === 1_000)!;
       await act(() => { tick.run(); });
       expect(dom.container.findAll('data-front', 'layer')).toHaveLength(1);
-      const nophoto = dom.container.findAll('data-front-nophoto');
-      expect(nophoto).toHaveLength(1);
-      expect(nophoto[0]!.textContent).toContain('No Live Photos from this day in earlier years');
-      expect(dom.container.findAll('data-front-lead')).toHaveLength(0);
-      // Zero photo <img> elements (only the masthead / kit marks may exist, never a pensieve asset img).
+      // The wall's stills lead when there is no Live Photo: the empty frame is only for a day with no photo at all.
+      expect(dom.container.findAll('data-front-nophoto')).toHaveLength(0);
+      expect(dom.container.findAll('data-front-lead')).toHaveLength(1);
       const photoImgs = dom.container.findAll('src').filter((el) => el.tagName.toLowerCase() === 'img' && (el.getAttribute('src') ?? '').includes('/pensieve/asset/'));
-      expect(photoImgs).toHaveLength(0);
+      expect(photoImgs.length).toBeGreaterThan(0);
       // The day's news is still printed.
       expect(dom.container.textContent).toContain("Cora's piano lesson");
       await act(() => { root.unmount(); });
@@ -703,7 +713,7 @@ describe('what it says', () => {
     }
   });
 
-  test('failed Live Photo clips are dropped immediately until none remain, then shows the empty Live Photo frame', async () => {
+  test('failed Live Photo clips are dropped immediately until none remain, then the photographs stay on as stills', async () => {
     const intervals = new Map<number, { run: () => void; ms: number }>();
     let next = 1;
     class TestVideo extends TinyElement {
@@ -783,10 +793,9 @@ describe('what it says', () => {
       // Second clip also fails: FrontPage drops it and renders the empty Live Photo frame, never a still.
       await act(() => { videos[videos.length - 1]!.fire('error'); });
       expect(refusedClips.has(clipTwo)).toBe(true);
-      expect(dom.container.findAll('data-front-lead')).toHaveLength(0);
-      const nophoto = dom.container.findAll('data-front-nophoto');
-      expect(nophoto).toHaveLength(1);
-      expect(nophoto[0]!.textContent).toContain('No Live Photos from this day in earlier years');
+      // Both clips are refused: the two photographs stay on as stills; nothing is lost and the empty frame stays away.
+      expect(dom.container.findAll('data-front-lead')).toHaveLength(1);
+      expect(dom.container.findAll('data-front-nophoto')).toHaveLength(0);
 
       await act(() => { root.unmount(); });
     } finally {

@@ -19,7 +19,8 @@ import { demoPensieveStoredView, isPensieveDemo } from '../../demo/index.ts';
 export type PensieveYear = { year: number; ago: string; count: number; videos: number; items: PensieveItem[] };
 export type PensieveToday = { status: PensieveStatus; asOf: string | null; date: string; total: number; years: PensieveYear[] };
 export type PensievePerson = { id: string; name: string; immichName: string; userId: string | null; face: string };
-export type PensieveSlide = { year: number; ago: string; people: string[]; place: string | null; src: string };
+/** `from: 'month'` marks a photo from this month but not from today's date: the wall's second rung, worded differently. */
+export type PensieveSlide = { year: number; ago: string; people: string[]; place: string | null; src: string; from?: 'month' };
 /** Every year the library holds, newest first; `first` and `last` are its oldest and newest (C42). */
 export type PensieveLibrary = { status: PensieveStatus; asOf: string | null; first: number | null; last: number | null; years: LibraryYear[] };
 /** One page of one year, newest first (C42). */
@@ -42,6 +43,8 @@ type StoredView = {
   years: { year: number; ago: string; count: number; videos: number; items: StoredItem[]; live?: StoredItem[] }[];
   total: number;
   library: LibraryYear[];
+  /** This month's photos by year, shown after the day's own. */
+  month?: { year: number; ago: string; count: number; videos: number; items: StoredItem[]; live?: StoredItem[] }[];
 };
 
 /** The stored set, or null when there is none to show (unconfigured counts as none unless demo mode is active). */
@@ -64,6 +67,9 @@ function storedView(db: DB): StoredView | null {
       ago: agoWords(thisYear - year.year),
     })),
     library: Array.isArray(stored.payload.library) ? stored.payload.library : [],
+    ...(Array.isArray(stored.payload.month) && stored.payload.month.length
+      ? { month: stored.payload.month.map((year) => ({ ...year, videos: typeof year.videos === 'number' ? year.videos : 0, live: Array.isArray(year.live) ? year.live : undefined, ago: agoWords(thisYear - year.year) })) }
+      : {}),
   };
 }
 
@@ -199,6 +205,17 @@ export async function dayView(db: DB, rawYear: unknown, at: number, viewerId: st
  * year at a time newest first so the wall moves across the years quickly.
  */
 function slidesFromStored(stored: StoredView, names: ReadonlyMap<string, string>): { slides: PensieveSlide[]; ids: Set<string> } {
+  const day = daySlides(stored.years, names);
+  // Then the month: the photos of this month from every year, after the day's own, marked so the wall words them as the month's.
+  // A photo already in the day's set is not shown twice.
+  if (!stored.month?.length) return day;
+  const month = daySlides(stored.month, names);
+  const have = new Set(day.slides.map((slide) => slide.src));
+  const more = month.slides.filter((slide) => !have.has(slide.src)).map((slide) => ({ ...slide, from: 'month' as const }));
+  return { slides: [...day.slides, ...more], ids: new Set([...day.ids, ...month.ids]) };
+}
+
+function daySlides(years: StoredView['years'], names: ReadonlyMap<string, string>): { slides: PensieveSlide[]; ids: Set<string> } {
   // The wall is for the family: when any of today's photos has a named person,
   // only those go up (C41). A day with none falls back to its other photos.
   // "Named" is whom Immich names in the photo, as the family's own page shows
@@ -206,8 +223,8 @@ function slidesFromStored(stored: StoredView, names: ReadonlyMap<string, string>
   // has a label the wall prints nothing from is still a named photo, so
   // shortening names changes no photo's place in or out of this set.
   const named = (item: StoredItem) => item.kind === 'image' && renderItem(item, names).people.length > 0;
-  const anyNamed = stored.years.some((year) => year.items.some(named));
-  const perYear = stored.years.map((year) => ({
+  const anyNamed = years.some((year) => year.items.some(named));
+  const perYear = years.map((year) => ({
     year, images: year.items.filter((item) => item.kind === 'image' && (!anyNamed || named(item))).slice(0, SLIDES_PER_YEAR),
   }));
   const slides: PensieveSlide[] = [];

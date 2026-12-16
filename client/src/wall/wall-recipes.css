@@ -86,3 +86,46 @@
 .wall-kb-hist b { color: var(--accent-ink); }
 .wall-kb-recipe .wall-kb-act { width: 220px; }
 .wall-kb-space2 { width: 360px; font-size: 30px; color: var(--ink-2); }
+
+/* The recipe editor: the whole recipe on one screen, ingredients and steps as lists (recipes/RecipeEditor.tsx). */
+.wall-ed {
+  width: 1740px; padding: 30px 40px 28px; border-radius: 12px; background: var(--surface); color: var(--ink);
+  box-shadow: 0 0 0 2px var(--line), 0 0 0 8px var(--wall-shade-1), 0 18px 40px var(--wall-shade-2);
+}
+.wall-ed-top { display: flex; gap: 16px; align-items: stretch; }
+.wall-ed button { appearance: none; margin: 0; font-family: var(--wall-serif); color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.wall-ed-name {
+  flex: 1; min-height: 88px; padding: 0 28px; border-radius: 10px; border: 2px solid var(--line-soft); background: var(--surface-2);
+  font-size: 44px; font-weight: 600; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.wall-ed-meta {
+  width: 230px; min-height: 88px; padding: 6px 20px; border-radius: 10px; border: 2px solid var(--line-soft); background: var(--surface-2);
+  font-size: 32px; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.wall-ed-meta small { display: block; font-size: 20px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold-ink); }
+.wall-ed-cols { display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px; margin-top: 22px; }
+.wall-ed-part { min-width: 0; }
+.wall-ed-head { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+.wall-ed-head h3 { margin: 0; font: 600 24px/1.2 var(--wall-serif); letter-spacing: .24em; text-transform: uppercase; color: var(--gold-ink); }
+.wall-ed-pager { display: flex; align-items: center; gap: 12px; font-size: 24px; color: var(--ink-2); }
+.wall-ed-pager button { width: 64px; height: 64px; border-radius: 10px; border: 1.5px solid var(--line-soft); background: var(--surface-3); font-size: 36px; }
+.wall-ed-pager button:disabled, .wall-ed-tool:disabled { opacity: .4; cursor: default; }
+.wall-ed-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; height: 490px; overflow: hidden; }
+.wall-ed-lines li { display: flex; gap: 8px; align-items: stretch; height: 90px; flex: none; }
+.wall-ed-text {
+  flex: 1; min-width: 0; display: flex; gap: 16px; align-items: center; padding: 0 20px; border-radius: 10px; border: 1.5px solid var(--line-soft);
+  background: var(--surface-2); text-align: left; font-size: 26px; line-height: 1.15;
+}
+.wall-ed-text b { flex: none; width: 36px; font-size: 28px; color: var(--accent-ink); }
+.wall-ed-text span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wall-ed-tool { flex: none; width: 64px; border-radius: 10px; border: 1.5px solid var(--line-soft); background: var(--surface-3); font-size: 30px; }
+.wall-ed-drop { color: var(--accent-ink); }
+.wall-ed-none { align-items: center; padding: 0 20px; font-size: 26px; color: var(--ink-2); }
+.wall-ed-add {
+  width: 100%; height: 72px; margin-top: 12px; border-radius: 999px; border: 2px solid var(--gold); background: var(--surface-2);
+  font-size: 28px; font-weight: 600;
+}
+.wall-ed-add span { font-size: 36px; margin-right: 8px; }
+.wall-ed-foot { display: flex; gap: 14px; align-items: center; margin-top: 20px; }
+.wall-ed-hint { flex: 1; margin: 0; font-size: 24px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wall-ed-hint b { color: var(--accent-ink); }

@@ -23,6 +23,15 @@ export type TodayRow = {
   title: string;
   /** The words that mark a current or upcoming row: "Next up", "Now", or "Happening now". */
   flag: string | null;
+  /** The colour of the named calendar the event came from (a CALENDAR_TONES name); absent on an event with none. */
+  tone?: string;
+};
+export type TodayAhead = {
+  /** "Tomorrow", or "Thursday, Dec 18". */
+  when: string;
+  rows: TodayRow[];
+  /** "+1 more", or null when every event of that day is shown. */
+  more: string | null;
 };
 export type TodayView = {
   rows: TodayRow[];
@@ -34,6 +43,8 @@ export type TodayView = {
   count: string;
   /** Set only when there are no events: what the day is, in words. */
   empty: string | null;
+  /** Set only on an empty day the wall can vouch for, when the calendar has something later: when, and what. */
+  ahead: TodayAhead | null;
   /** The calendar's health in words: a feed not connected, paused or stale. */
   notices: string[];
   /** The rows' and lines' heights against TODAY_BUDGET, for the fit claim. */
@@ -48,11 +59,28 @@ export type TodayView = {
  */
 export const TODAY_ROW_PX: Record<TodayRowKind, number> = { allday: 84, past: 69, next: 114, later: 84 };
 export const TODAY_MORE_PX = 44;
+/** The small line that says which day the next events are on. */
+export const TODAY_AHEAD_HEAD_PX = 40;
+/** The empty line, drawn small above the next events (wall.css `data-today-small`). */
+export const TODAY_EMPTY_SMALL_PX = 46;
 export const TODAY_NOTICE_PX = 34;
 /** The notices' own top padding, once. */
 export const TODAY_NOTICES_PAD_PX = 8;
 /** The card's height less its padding and its label: 400 - 2 x 26 - 26. */
 export const TODAY_BUDGET = 322;
+
+const DAY_WORDS = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'short', day: 'numeric' });
+
+/** The house day after `day` (YYYY-MM-DD). */
+function dayAfter(day: string): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+}
+
+/** "Tomorrow" for the day after today, otherwise "Thursday, Dec 18". */
+export function aheadWhen(day: string, today: string): string {
+  if (day === dayAfter(today)) return 'Tomorrow';
+  return DAY_WORDS.format(new Date(`${day}T12:00:00Z`));
+}
 
 const CLOCK = new Intl.DateTimeFormat('en-US', { timeZone: HOUSE_TZ, hour: 'numeric', minute: '2-digit' });
 
@@ -111,7 +139,7 @@ export function todayCard(
   // A calendar held from another house day (the wall lost the house overnight)
   // never lists that day's events under the header's date.
   if (view.date !== houseDay(now)) {
-    return { rows: [], hidden: 0, more: null, count: '', empty: 'Not sure what is on today', notices, usedPx: noticePx };
+    return { rows: [], hidden: 0, more: null, count: '', empty: 'Not sure what is on today', ahead: null, notices, usedPx: noticePx };
   }
 
   const allDay = view.events.filter((event) => event.all_day);
@@ -132,6 +160,7 @@ export function todayCard(
       time: kind === 'allday' ? 'All day' : kind === 'later' && started ? 'Now' : event.start_label ?? '',
       title: event.title,
       flag,
+      ...(event.tone ? { tone: event.tone } : {}),
     };
   };
   const timedRows = timed.map((event, index) => row(event, isPast(event, at) ? 'past' : index === nextIndex ? 'next' : 'later'));
@@ -141,7 +170,12 @@ export function todayCard(
 
   // Keep the most useful rows while they fit; whatever is left is counted on one line.
   const total = view.events.length;
-  const room = budget - noticePx;
+  // Nothing left today (no event ahead and none all day) and the panel carries a later day: that day takes room too.
+  const upcoming = view.upcoming;
+  const nothingLeft = aheadRows.length === 0 && allDayRows.length === 0;
+  const wantsAhead = nothingLeft && !!upcoming && upcoming.date > view.date && upcoming.events.length > 0 && feeds.some(fresh);
+  const full = budget - noticePx;
+  const room = wantsAhead ? full - TODAY_AHEAD_HEAD_PX - rowPx.later - (total === 0 ? TODAY_EMPTY_SMALL_PX : 0) : full;
   const priority = [
     ...aheadRows.filter((entry) => entry.kind === 'next'),
     ...aheadRows.filter((entry) => entry.kind !== 'next'),
@@ -167,12 +201,32 @@ export function todayCard(
     : hiddenEarlier === hidden ? `+${hidden} earlier` : `+${hidden} more`;
   const rows = [...allDayRows, ...timedRows].filter((entry) => kept.has(entry));
 
+  // An empty day the wall can vouch for shows the next thing that is on, when the panel carries one.
+  let ahead: TodayAhead | null = null;
+  if (wantsAhead && upcoming) {
+    const lead = total === 0 ? TODAY_EMPTY_SMALL_PX : 0;
+    const sorted = [...upcoming.events.filter((event) => event.all_day), ...upcoming.events.filter((event) => !event.all_day)];
+    const shown: TodayRow[] = [];
+    let aheadPx = 0;
+    for (const event of sorted) {
+      const kind: TodayRowKind = event.all_day ? 'allday' : 'later';
+      const cost = rowPx[kind];
+      if (shown.length > 0 && used + lead + TODAY_AHEAD_HEAD_PX + aheadPx + cost > full) break;
+      shown.push({ id: event.id, kind, time: event.all_day ? 'All day' : event.start_label ?? '', title: event.title, flag: null, ...(event.tone ? { tone: event.tone } : {}) });
+      aheadPx += cost;
+    }
+    const left = sorted.length - shown.length;
+    ahead = { when: aheadWhen(upcoming.date, view.date), rows: shown, more: left > 0 ? `+${left} more` : null };
+    used += lead + TODAY_AHEAD_HEAD_PX + aheadPx + (left > 0 ? TODAY_MORE_PX : 0);
+  }
+
   return {
     rows,
     hidden,
     more,
     count: total === 0 ? '' : total === 1 ? '1 thing' : `${total} things`,
     empty: total === 0 ? emptyLine(feeds) : null,
+    ahead,
     notices,
     usedPx: used + noticePx,
   };

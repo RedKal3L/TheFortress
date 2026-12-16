@@ -43,6 +43,32 @@ export function icsUrlsFor(feed: CalendarFeedId, env: Record<string, string | un
   return list(env.BURROW_CAL_WORK_ICS);
 }
 
+/** The colours a calendar can be given, by name; the wall's design file holds each one's shade (`--cal-<name>`). */
+export const CALENDAR_TONES = ['purple', 'orange', 'green', 'maroon', 'blue', 'red', 'teal', 'gold', 'gray'] as const;
+export type CalendarTone = (typeof CALENDAR_TONES)[number];
+
+/** One configured link, and the name and colour given to it: `Name|colour|link`, `Name|link` or just `link`. */
+export type IcsSource = { url: string; label: string | null; tone: CalendarTone | null };
+
+export function parseIcsSource(raw: string): IcsSource {
+  const parts = raw.split('|').map((part) => part.trim());
+  if (parts.length < 2) return { url: raw.trim(), label: null, tone: null };
+  const word = parts.length >= 3 ? parts[1]!.toLowerCase() : '';
+  return { url: parts[parts.length - 1]!, label: parts[0] || null, tone: CALENDAR_TONES.find((tone) => tone === word) ?? null };
+}
+
+/**
+ * Which named calendar each synced event came from, and its colour: kept in memory and rebuilt on every sync (the
+ * first one runs as the server starts), so the stored rows and their schema are untouched.
+ */
+const marks = new Map<string, { calendar: string; tone: CalendarTone | null }>();
+/** The last good rows of each named calendar, kept so one that cannot be read does not take the others down. */
+const lastGood = new Map<string, EventRow[]>();
+
+export function calendarMark(eventId: string): { calendar: string; tone: CalendarTone | null } | null {
+  return marks.get(eventId) ?? null;
+}
+
 /** webcal:// is just https:// with a different hat on. */
 export function normalizeIcsUrl(raw: string): string {
   return raw.trim().replace(/^webcals?:\/\//i, 'https://');
@@ -445,22 +471,56 @@ export class IcsError extends Error {}
 /** Fetch every URL for a feed. Any one failing fails the sync, so a flaky feed never blanks the calendar. */
 export async function icsRows(feed: CalendarFeedId, urls: string[], window: SyncWindow, at: number): Promise<EventRow[]> {
   const rows: EventRow[] = [];
+  const named = new Map<string, { calendar: string; tone: CalendarTone | null }>();
   for (const raw of urls) {
-    const url = normalizeIcsUrl(raw);
-    let text: string;
+    const source = parseIcsSource(raw);
+    const url = normalizeIcsUrl(source.url);
+    let mine: EventRow[];
     try {
-      const res = await fetch(url, {
-        headers: { accept: 'text/calendar, */*', 'user-agent': 'TheFortress/1.0 (+calendar)' },
-        signal: AbortSignal.timeout(20_000),
-      });
-      if (!res.ok) throw new IcsError(`calendar feed answered HTTP ${res.status}`);
-      text = await res.text();
+      mine = await readIcs(feed, url, window, at);
+      if (source.label) lastGood.set(`${feed}|${source.label}`, mine);
     } catch (error) {
-      if (error instanceof IcsError) throw error;
-      throw new IcsError(`calendar feed could not be reached (${(error as Error).name})`);
+      // A named calendar that cannot be read keeps what it last gave; an unnamed one fails the sync, as it always did.
+      const kept = source.label ? lastGood.get(`${feed}|${source.label}`) : undefined;
+      if (!kept) throw error;
+      mine = kept;
     }
-    if (!/BEGIN:VCALENDAR/i.test(text)) throw new IcsError('calendar feed did not return iCalendar data');
-    rows.push(...rowsFromIcs(feed, url, text, window, at));
+    if (source.label) for (const row of mine) named.set(row.id, { calendar: source.label, tone: source.tone });
+    rows.push(...mine);
   }
+  for (const [id] of marks) if (id.startsWith(`${feed}:`)) marks.delete(id);
+  for (const [id, mark] of named) marks.set(id, mark);
   return rows;
+}
+
+async function readIcs(feed: CalendarFeedId, url: string, window: SyncWindow, at: number): Promise<EventRow[]> {
+  let text: string;
+  try {
+    const res = await fetch(url, {
+      headers: { accept: 'text/calendar, */*', 'user-agent': 'TheFortress/1.0 (+calendar)' },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) throw new IcsError(`calendar feed answered HTTP ${res.status}`);
+    text = await res.text();
+  } catch (error) {
+    if (error instanceof IcsError) throw error;
+    throw new IcsError(`calendar feed could not be reached (${(error as Error).name})`);
+  }
+  if (!/BEGIN:VCALENDAR/i.test(text)) throw new IcsError('calendar feed did not return iCalendar data');
+  const rows = rowsFromIcs(feed, url, text, window, at);
+  return SIDEARM_FEED.test(url) ? rows.map((row) => ({ ...row, title: tidySportsTitle(row.title) })) : rows;
+}
+
+/** A school's athletics calendar (Sidearm Sports, such as hailstate.com): long titles with result tags and promo text. */
+const SIDEARM_FEED = /\/api\/v2\/Calendar\/subscribe/i;
+
+/** "[W] Mississippi State University Football vs ULM- First Saturday in StarkVegas - Wear Maroon" → "MSU Football vs ULM". */
+export function tidySportsTitle(title: string): string {
+  const short = title
+    .replace(/^\s*\[[A-Za-z]\]\s*/, '')
+    .replace(/Mississippi State University/g, 'MSU')
+    .replace(/\s*-\s.*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return short || title;
 }

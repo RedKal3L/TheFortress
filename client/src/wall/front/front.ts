@@ -26,7 +26,7 @@
 import type { CalendarDayView, PensieveFront, PensieveSlide, WallPerson } from '../../api.ts';
 import { pensieveSrc } from '../../pensieve.ts';
 import { HOUSE_TZ, houseDay } from '../home/header.ts';
-import { todayCard, type TodayRow } from '../home/today.ts';
+import { aheadWhen, todayCard, type TodayRow } from '../home/today.ts';
 import { clipMayTry, clipWanted, refusedClips } from './clip.ts';
 
 /** Five quiet minutes bring the front page up (ISC-40). */
@@ -183,9 +183,13 @@ export function agoWords(year: number, now: Date): string {
   return years === 1 ? 'a year ago' : `${countWords(years)} years ago`;
 }
 
-/** The lead's headline: "Eight Years Ago Today". */
-export function leadHeadline(year: number, now: Date): string {
+/** The lead's headline: "Eight Years Ago Today", or "Eight Years Ago This Month" for a photo from the month but not the day. */
+export function leadHeadline(year: number, now: Date, from?: 'month'): string {
   const years = Number(houseDay(now).slice(0, 4)) - year;
+  if (from === 'month') {
+    if (years <= 0) return 'Earlier This Month';
+    return years === 1 ? 'One Year Ago This Month' : `${title(countWords(years))} Years Ago This Month`;
+  }
   if (years <= 0) return 'Earlier This Year';
   return years === 1 ? 'One Year Ago Today' : `${title(countWords(years))} Years Ago Today`;
 }
@@ -197,6 +201,7 @@ export function inWords(names: readonly string[]): string {
 }
 
 const MONTH_DAY = new Intl.DateTimeFormat('en-US', { timeZone: HOUSE_TZ, month: 'long', day: 'numeric' });
+const MONTH_ONLY = new Intl.DateTimeFormat('en-US', { timeZone: HOUSE_TZ, month: 'long' });
 
 /**
  * The caption under the lead (ISC-44, ISC-130): who is in it, as the Pensieve's
@@ -206,7 +211,9 @@ const MONTH_DAY = new Intl.DateTimeFormat('en-US', { timeZone: HOUSE_TZ, month: 
  */
 export function leadCaption(slide: PensieveSlide, now: Date): { who: string | null; when: string } {
   const who = slide.people.length ? inWords(slide.people) : null;
-  const when = [`${MONTH_DAY.format(now)}, ${slide.year}`, agoWords(slide.year, now), slide.place].filter(Boolean).join(' · ');
+  // A photo from the month but not the day is dated by its month: today's day number would be wrong for it.
+  const day = slide.from === 'month' ? `${MONTH_ONLY.format(now)} ${slide.year}` : `${MONTH_DAY.format(now)}, ${slide.year}`;
+  const when = [day, agoWords(slide.year, now), slide.place].filter(Boolean).join(' · ');
   return { who, when };
 }
 
@@ -225,9 +232,9 @@ export function captionPeople(slide: PensieveSlide, people: readonly WallPerson[
 export type LeadOrderOptions = { now?: number };
 
 /**
- * The lead photographs in the order the page turns through them: ONLY playable
+ * The lead photographs that move, in the order the page turns through them: ONLY playable
  * Live Photos from `front.live` whose motion clip is not in cooldown and whose
- * slide resolves to a valid panel Pensieve address (never still photos).
+ * slide resolves to a valid panel Pensieve address. The stills follow them (`withStills`).
  * Under system `prefers-reduced-motion`, `LeadClip` suppresses `<video>`
  * playback while keeping the Live Photo's keyframe, headline, and caption.
  */
@@ -254,9 +261,27 @@ export function leadOrder(
   return out;
 }
 
+/**
+ * The page's turns: the Live Photos first (`leadOrder`), then every other slide of the wall's set as a still, which
+ * drifts (LeadPhoto). A Live Photo whose clip will not play is not lost: it stays on, as its still.
+ */
+export function withStills(
+  live: readonly { slide: PensieveSlide; motion: string }[],
+  slides: readonly PensieveSlide[],
+): { slide: PensieveSlide; motion: string | null }[] {
+  const seen = new Set(live.map((entry) => entry.slide.src));
+  const stills = slides
+    .filter((slide) => !seen.has(slide.src) && pensieveSrc(slide.src)?.startsWith('/api/panel/m/pensieve/'))
+    .map((slide) => ({ slide, motion: null as string | null }));
+  return [...live, ...stills];
+}
+
 // ---------------------------------------------------------------- the news
 
-export type AheadRow = Pick<TodayRow, 'id' | 'kind' | 'time' | 'title' | 'flag'>;
+export type AheadRow = Pick<TodayRow, 'id' | 'kind' | 'time' | 'title' | 'flag' | 'tone'>;
+
+/** A later day's events, shown when nothing is left today. */
+export type AheadLater = { when: string; rows: AheadRow[]; more: number };
 
 /**
  * The day ahead: today's events not yet over, next first, then all-day ones,
@@ -264,11 +289,26 @@ export type AheadRow = Pick<TodayRow, 'id' | 'kind' | 'time' | 'title' | 'flag'>
  * page and the board never disagree. A calendar held from another day lists
  * nothing (todayCard), and the shell's day rule has already withheld it.
  */
-export function dayAhead(calendar: CalendarDayView | null | undefined, now: Date): { rows: AheadRow[]; more: number } {
-  if (!calendar) return { rows: [], more: 0 };
+export function dayAhead(calendar: CalendarDayView | null | undefined, now: Date): { rows: AheadRow[]; more: number; later: AheadLater | null } {
+  if (!calendar) return { rows: [], more: 0, later: null };
   const card = todayCard(calendar, now, Number.MAX_SAFE_INTEGER);
   const ahead = [...card.rows.filter((row) => row.kind === 'next' || row.kind === 'later'), ...card.rows.filter((row) => row.kind === 'allday')];
-  return { rows: ahead.slice(0, AHEAD_MOST), more: Math.max(0, ahead.length - AHEAD_MOST) };
+  // Nothing left today: the next day that has events, from the same panel field the Today card reads.
+  const up = calendar.upcoming;
+  let later: AheadLater | null = null;
+  if (ahead.length === 0 && up && up.date > calendar.date && up.events.length > 0) {
+    const sorted = [...up.events.filter((event) => event.all_day), ...up.events.filter((event) => !event.all_day)];
+    const rows: AheadRow[] = sorted.slice(0, AHEAD_MOST).map((event) => ({
+      id: event.id, kind: event.all_day ? 'allday' : 'later', time: event.all_day ? 'All day' : event.start_label ?? '', title: event.title, flag: null, ...(event.tone ? { tone: event.tone } : {}),
+    }));
+    later = { when: aheadWhen(up.date, calendar.date), rows, more: Math.max(0, sorted.length - AHEAD_MOST) };
+  }
+  return { rows: ahead.slice(0, AHEAD_MOST), more: Math.max(0, ahead.length - AHEAD_MOST), later };
+}
+
+/** The headline over a later day's events: "Next Up: Tomorrow", "Next Up: Thursday, Dec 18". */
+export function laterHeadline(later: AheadLater): string {
+  return `Next Up: ${later.when}`;
 }
 
 /** The day ahead's headline: "Three More Things Today". */

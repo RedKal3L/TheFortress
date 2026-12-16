@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { PensievePanelBlock } from '../../api.ts';
+import { fitOfImage, type PhotoFit } from '../photo-fit.ts';
 import { NO_PHOTO_FAILURES, photoCard, photoShows, PHOTO_RETRY_MS, stillWaiting, withFailure, type PhotoFailures, type PhotoView } from './photo.ts';
 
 /**
@@ -50,7 +51,7 @@ export function PhotoCard({ block, index, onOpen }: {
             <span className="wall-pic-seal" aria-hidden="true" />
             <p>{view.kind === 'empty' ? view.line : 'That photo would not open.'}</p>
           </div>
-          <div className="wall-cap"><b>The Burrow</b><span>on this day</span></div>
+          <div className="wall-cap"><b>The Fortress</b><span>on this day</span></div>
         </>
       )}
     </section>
@@ -69,10 +70,13 @@ function Photo({ view, onOpen, onError }: {
   onError: () => void;
 }) {
   const [loaded, setLoaded] = useState(false);
+  // A photo far from the frame's shape stands whole over a blurred copy of itself; one near it fills the frame.
+  const [fit, setFit] = useState<PhotoFit>('fill');
   const photo = (
     <>
-      <span className="wall-pic">
-        <img src={view.src} alt="" decoding="async" draggable={false} onLoad={() => setLoaded(true)} onError={onError} />
+      <span className="wall-pic" data-pic-fit={fit}>
+        {fit === 'whole' ? <img className="wall-pic-backdrop" src={view.src} alt="" draggable={false} aria-hidden="true" /> : null}
+        <img src={view.src} alt="" decoding="async" draggable={false} onLoad={(event) => { setFit(fitOfImage(event.currentTarget)); setLoaded(true); }} onError={onError} />
       </span>
       <span className="wall-cap"><b>{view.caption}</b><span>{view.ago}</span></span>
       {/* The same word THE DAY's photo carries: this card opens. Only on the card that is a control. */}

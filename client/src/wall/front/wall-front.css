@@ -100,6 +100,10 @@
 @keyframes wall-front-drift { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.07) translate(-1.4%, .8%); } }
 .wall-front-plate { position: absolute; inset: 0; }
 .wall-front-plate img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+/* A photograph far from the page's shape (a portrait) stands whole over a blurred copy of itself, still (photo-fit.ts). */
+.wall-front-plate .wall-front-backdrop { transform: scale(1.2); filter: blur(24px) brightness(.7); }
+.wall-front-plate[data-front-fit="whole"] .wall-front-still, .wall-front-plate[data-front-fit="whole"] .wall-front-clip { object-fit: contain; object-position: 50% 50%; }
+.wall-front-drift[data-front-fit="whole"] { animation: none; inset: 0; }
 /* a Live Photo's moving half, over its still in the same drift (ISC-41, ISC-42): unseen until it has presented a
    frame, so the still shows through every moment it has none; it fades in on that frame and then loops without
    end (the Burrow makes it forward then backward, so the wrap never jumps); it takes no pointer, so every tap reaches the button */
@@ -131,8 +135,8 @@
 .wall-front-capwhen { display: block; font-size: 22px; font-style: italic; color: var(--news-ink-2); white-space: nowrap; line-height: 1.3; overflow: clip; text-overflow: ellipsis; }
 
 /* the right half: two columns, then the chore report across both */
-.wall-front-news { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 198px; column-gap: 36px; min-height: 0; position: relative; }
-.wall-front-news::before { content: ""; position: absolute; left: calc(50% - .75px); top: 0; bottom: 214px; border-left: 1.5px solid var(--news-rule); }
+.wall-front-news { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 274px; column-gap: 36px; min-height: 0; position: relative; }
+.wall-front-news::before { content: ""; position: absolute; left: calc(50% - .75px); top: 0; bottom: 290px; border-left: 1.5px solid var(--news-rule); }
 .wall-front-col { min-height: 0; overflow: clip; display: flex; flex-direction: column; }
 .wall-front-kick { font-size: 21px; letter-spacing: .28em; text-transform: uppercase; font-weight: 700; color: var(--bg); white-space: nowrap; display: flex; align-items: center; gap: 10px; line-height: 1.3; }
 .wall-front-kick img { width: 34px; height: 34px; }
@@ -147,6 +151,18 @@
 .wall-front-evs { margin-top: 12px; display: flex; flex-direction: column; }
 .wall-front-e { padding: 9px 0 10px; border-top: 1px dotted var(--news-rule); }
 .wall-front-e:first-child { border-top: 0; padding-top: 2px; }
+/* A named calendar's colour: a bar down the left of the event and the time in it (design tokens --cal-*). */
+.wall-front-e[data-tone="purple"] { --tone: var(--cal-purple); }
+.wall-front-e[data-tone="orange"] { --tone: var(--cal-orange); }
+.wall-front-e[data-tone="green"] { --tone: var(--cal-green); }
+.wall-front-e[data-tone="maroon"] { --tone: var(--cal-maroon); }
+.wall-front-e[data-tone="blue"] { --tone: var(--cal-blue); }
+.wall-front-e[data-tone="red"] { --tone: var(--cal-red); }
+.wall-front-e[data-tone="teal"] { --tone: var(--cal-teal); }
+.wall-front-e[data-tone="gold"] { --tone: var(--cal-gold); }
+.wall-front-e[data-tone="gray"] { --tone: var(--cal-gray); }
+.wall-front-e[data-tone] { box-shadow: inset 8px 0 0 var(--tone); padding-left: 22px; }
+.wall-front-e[data-tone] time { color: var(--tone); }
 .wall-front-etop { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 54px; }
 .wall-front-e time { font-size: 34px; font-weight: 700; color: var(--gold-ink); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .wall-front-et { display: block; font-size: 32px; line-height: 1.3; white-space: nowrap; overflow: clip visible; }
@@ -165,6 +181,10 @@
 .wall-front-count > b { font-size: 92px; line-height: .9; font-weight: 700; font-variant-numeric: lining-nums; flex: none; }
 .wall-front-count > b.wall-front-count-today { font-size: 56px; }
 .wall-front-count > span { font-size: 28px; line-height: 1.12; min-width: 0; flex: 1; }
+.wall-front-count[data-front-small] { margin-top: 8px; gap: 12px; }
+.wall-front-count[data-front-small] > b { font-size: 48px; }
+.wall-front-count[data-front-small] > b.wall-front-count-today { font-size: 34px; }
+.wall-front-count[data-front-small] > span { font-size: 24px; line-height: 1.1; }
 .wall-front-count-name { display: block; font-weight: 700; white-space: nowrap; overflow: clip visible; line-height: 1.2; }
 
 /* the family's note, pinned as a notice */
@@ -173,20 +193,22 @@
 .wall-front-ink { display: block; width: 100%; height: 100%; }
 .wall-front-pin { position: absolute; top: -9px; left: 50%; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--wall-foil), var(--gold) 55%, var(--gold-ink)); box-shadow: 0 3px 4px var(--wall-shade-3); }
 
-/* the chore report: the girls' rings */
+/* coming attractions: a row of posters, each with its title and its episode or release under it */
 .wall-front-chores { grid-column: 1 / -1; border-top: 4px double var(--news-rule); padding-top: 10px; overflow: clip; }
 .wall-front-chores .wall-front-kick em { font-style: italic; text-transform: none; letter-spacing: .02em; font-weight: 400; font-size: 22px; color: var(--news-ink-2); margin-left: auto; }
-.wall-front-girls { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 8px; }
-.wall-front-girl { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
-.wall-front .wall-front-girl .wall-ring { width: 82px; height: 82px; margin: 0 0 4px; position: relative; }
-.wall-front .wall-front-girl .wall-ring::before { inset: 9px; }
-.wall-front .wall-front-girl .wall-ring i { font-size: 38px; }
-.wall-front-gname { display: block; max-width: 100%; font-size: 32px; line-height: 1.1; font-weight: 700; white-space: nowrap; overflow: clip visible; }
-.wall-front-gcount { font-size: 22px; color: var(--news-ink-2); line-height: 1.2; white-space: nowrap; }
-.wall-front-girl[data-done="true"] .wall-front-gcount { font-weight: 700; color: var(--news-ink); }
-/* a finished ring: a tick in a dark disc, so it is said by shape and by "All done!", never by colour */
-.wall-front-tick { position: absolute; right: -2px; bottom: -2px; width: 28px; height: 28px; border-radius: 50%; background: var(--news-ink); box-shadow: 0 0 0 2px var(--news-paper); z-index: 2; text-decoration: none; }
-.wall-front-tick::before { content: ""; position: absolute; left: 7px; top: 8px; width: 13px; height: 7px; border: solid var(--news-paper); border-width: 0 0 3px 3px; transform: rotate(-45deg); }
+.wall-front-posters { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); margin-top: 8px; animation: wall-front-turn .7s ease; }
+@keyframes wall-front-turn { from { opacity: 0; } to { opacity: 1; } }
+/* the rule between the shows and the films: it stands wherever the films begin */
+.wall-front-feature[data-front-divide] { border-left: 1.5px solid var(--news-rule); }
+.wall-front-feature { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; padding: 0 6px; }
+.wall-front-poster { position: relative; display: block; width: 100px; height: 150px; margin-bottom: 4px; overflow: clip; border: 2px solid var(--news-rule); background: var(--surface); box-shadow: 0 3px 4px var(--wall-shade-3); }
+.wall-front-poster b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 56px; font-weight: 700; color: var(--news-ink-2); }
+.wall-front-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.wall-front-poster img[hidden] { display: none; }
+/* the day it comes, across the poster's foot: said in words, on a solid band that reads on any picture */
+.wall-front-ribbon { position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 2px; background: var(--news-ink); color: var(--news-paper); font-size: 20px; line-height: 24px; font-weight: 700; white-space: nowrap; overflow: clip; text-overflow: ellipsis; }
+.wall-front-ftitle { display: block; max-width: 100%; font-size: 24px; line-height: 1.15; font-weight: 700; white-space: nowrap; overflow: clip; text-overflow: ellipsis; }
+.wall-front-fline { display: block; max-width: 100%; font-size: 21px; line-height: 1.2; color: var(--news-ink-2); white-space: nowrap; overflow: clip; text-overflow: ellipsis; }
 
 /* the foot: a quiet hint, not a button */
 .wall-front-foot { flex: none; height: 40px; margin-top: 8px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; font-size: 22px; font-style: italic; color: var(--news-ink-2); white-space: nowrap; border-top: 1.5px solid var(--news-rule); padding-top: 6px; }

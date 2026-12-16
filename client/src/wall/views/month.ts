@@ -261,6 +261,8 @@ export type MonthChip = {
   /** A timed event a week or longer, on its first and last day: its dates beside its time. Otherwise null. */
   dates: string | null;
   work: boolean;
+  /** The colour of the named calendar the event came from; absent on one with none. */
+  tone?: string;
   /** Today, and already over: struck, listed last, folded first. */
   done: boolean;
 };
@@ -269,6 +271,7 @@ export type MonthBar = {
   id: string;
   title: string;
   work: boolean;
+  tone?: string;
   /** 0 to 6: the columns this week the bar lies across. */
   from: number;
   to: number;
@@ -313,6 +316,13 @@ export type MonthWeek = {
 
 export type MonthStatus = { warn: boolean; text: string };
 
+/** Each coloured, named calendar once, in the order its events are met (the legend). */
+export function namedCalendars(events: readonly { calendar?: string; tone?: string }[]): { name: string; tone: string }[] {
+  const seen = new Map<string, string>();
+  for (const event of events) if (event.calendar && event.tone && !seen.has(event.calendar)) seen.set(event.calendar, event.tone);
+  return [...seen].map(([name, tone]) => ({ name, tone }));
+}
+
 export type MonthModel = {
   key: string;
   title: string;
@@ -328,6 +338,8 @@ export type MonthModel = {
   /** Nothing is connected, or every read of this month has failed: said in words over the grid, so an empty month never reads as a free one. */
   blind: { title: string; body: string } | null;
   status: MonthStatus;
+  /** The named calendars with a colour that this month's events come from, in the order met: the legend's swatches. */
+  calendars: { name: string; tone: string }[];
   /** 'Dad': whose work the work mark stands for. */
   work: string;
   /**
@@ -416,6 +428,7 @@ export function buildMonth({ cursor, data, kept, now, failed }: MonthInput): Mon
         id: event.id,
         title: event.title,
         work: event.feed === 'work',
+        ...(event.tone ? { tone: event.tone } : {}),
         from,
         to,
         lane,
@@ -440,12 +453,13 @@ export function buildMonth({ cursor, data, kept, now, failed }: MonthInput): Mon
         title: event.title,
         ...chipTime(event, day),
         work: event.feed === 'work',
+        ...(event.tone ? { tone: event.tone } : {}),
         done: isToday && eventDone(event, now),
       }));
       // Today lists what is still to come first; what is over goes last, struck, and folds first.
       if (isToday) timed.sort((a, b) => Number(a.done) - Number(b.done));
       const spilled = (overflow.get(day) ?? []).map((event): MonthChip => ({
-        id: event.id, title: event.title, time: 'All day', dates: longDates(event), work: event.feed === 'work', done: false,
+        id: event.id, title: event.title, time: 'All day', dates: longDates(event), work: event.feed === 'work', done: false, ...(event.tone ? { tone: event.tone } : {}),
       }));
       const top = bars.reduce((lane, bar) => (bar.from <= column && bar.to >= column ? Math.max(lane, bar.lane) : lane), -1);
       return {
@@ -503,6 +517,7 @@ export function buildMonth({ cursor, data, kept, now, failed }: MonthInput): Mon
     gone,
     blind,
     status: monthStatus({ key: MONTHS[cursor.month]!, data: data && data.month === key ? data : null, failed, ownDays, window, health }),
+    calendars: namedCalendars(data && data.month === key ? data.events : []),
     work: (data?.work_label ?? '').trim() || 'Work',
     workPerson: data && data.month === key ? workOf(data, 'work:') : null,
     quietWords: health?.fresh && !failed ? 'A quiet week: nothing on the calendar' : 'Not sure about this week: the wall cannot tell what is on',
@@ -669,7 +684,7 @@ export function capLanes(week: MonthWeek, lanes: number): MonthWeek {
     days: week.days.map((cell) => ({
       ...cell,
       chips: [
-        ...moved.filter((bar) => covers(bar, cell.column)).map((bar): MonthChip => ({ id: bar.id, title: bar.title, time: 'All day', dates: bar.dates ?? null, work: bar.work, done: false })),
+        ...moved.filter((bar) => covers(bar, cell.column)).map((bar): MonthChip => ({ id: bar.id, title: bar.title, time: 'All day', dates: bar.dates ?? null, work: bar.work, done: false, ...(bar.tone ? { tone: bar.tone } : {}) })),
         ...cell.chips,
       ],
       listRow: bars.reduce((row, bar) => (covers(bar, cell.column) ? Math.max(row, bar.lane + 1) : row), 0),
@@ -689,6 +704,8 @@ export function moreWords(total: number, shown: number, foldedAllDone: boolean):
 
 export type DayRow = {
   id: string;
+  /** The colour of the named calendar the event came from; absent on one with none. */
+  tone?: string;
   /** '8 AM', 'All day', or 'Fri–Sun' for an all-day event over two to six days. */
   time: string;
   title: string;
@@ -773,6 +790,7 @@ export function dayCard(day: string, data: WallCalendarMonth | null, kept: KeptW
       : timedPart(event, day),
     title: event.title,
     work: event.feed === 'work',
+    ...(event.tone ? { tone: event.tone } : {}),
     done: isToday && eventDone(event, now),
     next: event === next,
     nth: event.days.length > 1 ? `Day ${event.days.indexOf(day) + 1} of ${event.days.length}` : null,

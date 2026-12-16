@@ -53,7 +53,13 @@ function writeReloadedFor(attempt: string): void {
 
 /** The stage's scale: the 1920 by 1080 board fitted to the window from its centre, as the mockup's #stage is. */
 function stageScale(): number {
-  return Math.min(window.innerWidth / WALL_W, window.innerHeight / WALL_H) || 1;
+  // The smallest of the sizes a browser reports for what is really visible: iPad Safari's window size can be taller or wider than
+  // the page area while its toolbar settles, which would set the board too large and clip its right edge (the clock's AM/PM).
+  const plain = Math.min(window.innerWidth / WALL_W, window.innerHeight / WALL_H);
+  const view = window.visualViewport;
+  const seen = view ? Math.min(view.width / WALL_W, view.height / WALL_H) : plain;
+  const page = Math.min(document.documentElement.clientWidth / WALL_W, document.documentElement.clientHeight / WALL_H);
+  return Math.min(plain, seen, page > 0 ? page : plain) || 1;
 }
 
 /**
@@ -253,8 +259,17 @@ function WallStage() {
   useLayoutEffect(() => {
     const fit = () => setScale(stageScale());
     fit();
+    // A browser's toolbars and rotation settle after the page loads: fit again then, and whenever the visible area changes.
+    const settle = [window.setTimeout(fit, 400), window.setTimeout(fit, 1500)];
     window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
+    window.addEventListener('orientationchange', fit);
+    window.visualViewport?.addEventListener('resize', fit);
+    return () => {
+      for (const timer of settle) window.clearTimeout(timer);
+      window.removeEventListener('resize', fit);
+      window.removeEventListener('orientationchange', fit);
+      window.visualViewport?.removeEventListener('resize', fit);
+    };
   }, []);
 
   useEffect(() => {

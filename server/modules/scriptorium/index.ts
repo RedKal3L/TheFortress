@@ -82,6 +82,7 @@ import { studySwitched } from './study/state.ts';
 import { retireAfterSwitch } from './study/retired.ts';
 import { installRecordFreeze } from './study/switch.ts';
 import { studyPanel, studyVerseOfTheWeek } from './study/wall.ts';
+import { pickVerseOfTheDay } from './daily-verse.ts';
 import { tz as familyZone } from '../calendar/time.ts';
 import {
   findExistingPassage,
@@ -2767,7 +2768,7 @@ function deckBreakdown(db: DB, userId: string, at: Date) {
     });
 }
 
-/** A stable pick that changes weekly, so the panel has one verse to sit under. */
+/** A stable pick that changes daily (a shuffled deck, see daily-verse.ts), so the panel has one verse to sit under. */
 export function verseOfTheWeek(db: DB, at = new Date()): { reference: string; text: string } | null {
   // After the switch the family's verses are the new Remembrall's live ones (P10b).
   if (studySwitched(db)) return studyVerseOfTheWeek(db, at);
@@ -2786,8 +2787,7 @@ export function verseOfTheWeek(db: DB, at = new Date()): { reference: string; te
     )
     .all();
   if (candidates.length === 0) return null;
-  const week = Math.floor(at.getTime() / (7 * 86_400_000));
-  const pick = candidates[week % candidates.length]!;
+  const pick = pickVerseOfTheDay(candidates, at)!;
   return { reference: pick.reference ?? '', text: pick.text };
 }
 

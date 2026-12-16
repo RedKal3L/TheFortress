@@ -1,3 +1,8 @@
+# Banana Pudding - Helen Humphries
+
+Serves: 18-10
+15 minutes
+
 ##### Ingredients: 
 - [ ] ¾ c. sugar
 - [ ] 3 eggs, separated
@@ -9,10 +14,7 @@
 - [ ] 6 medium ripe bananas, sliced
 
 ##### Instructions:
-Combine ½ cup sugar, flour, and salt in top of double boiler; stir in milk.
-
-Cook over boiling water, stirring constantly, until thickened. Cook, uncovered,
-
-15 more minutes.
-
-- Helen Humphries
+- Combine ½ cup sugar, flour, and salt in top of double boiler 
+- Stir in milk
+- Cook over boiling water, stirring constantly until thickened. 
+- Cook uncovered

@@ -46,7 +46,7 @@ export const KIT: Readonly<Record<KitPlace, readonly KitEntry[]>> = {
     { key: 'koin', label: 'Burrow Koin: a gold coin with a K', ground: true },
     { key: 'koin-small', label: 'Burrow Koin, small: a gold coin with a K', ground: true },
     { key: 'family', label: 'The whole family: eight figures under the moon', ground: false },
-    { key: 'masthead', label: 'The Daily Burrow, the front page title', ground: false },
+    { key: 'masthead', label: 'The Daily Planet, the front page title', ground: false },
   ],
   task: [
     { key: 'bed', label: 'Make the bed: a bed with a moon on the headboard', ground: true },

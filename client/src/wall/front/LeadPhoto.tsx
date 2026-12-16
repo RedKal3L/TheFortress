@@ -31,6 +31,7 @@
  */
 import { useCallback, useEffect, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import type { PensieveSlide } from '../../api.ts';
+import { fitOfImage, type PhotoFit } from '../photo-fit.ts';
 import {
   CLIP_RETRY_AFTER_MS, clipClock, clipClockMs, clipDrawn, clipMayTry, clipPlays, clipShown, clipStart, clipStep, clipWanted, playRefused, refusedClips,
 } from './clip.ts';
@@ -183,10 +184,13 @@ function ClipFilm({ src, held, onFailed }: { src: string; held: boolean; onFaile
 
 /** `moving`: this print may draw its clip (the print on top); `held`: the clip holds where it is. */
 function Plate({ entry, moving, held, onClipFailed }: { entry: LeadEntry; moving: boolean; held: boolean; onClipFailed?: (src: string) => void }) {
+  // A photograph far from the page's shape stands whole over a blurred copy of itself, and does not drift (it would be cut by the zoom).
+  const [fit, setFit] = useState<PhotoFit>('fill');
   return (
-    <span className="wall-front-drift" data-front-motion={entry.motion ? 'live' : 'still'}>
-      <span className="wall-front-plate">
-        <img src={entry.slide.src} alt="" draggable={false} />
+    <span className="wall-front-drift" data-front-motion={entry.motion ? 'live' : 'still'} data-front-fit={fit}>
+      <span className="wall-front-plate" data-front-fit={fit}>
+        {fit === 'whole' ? <img className="wall-front-backdrop" src={entry.slide.src} alt="" draggable={false} aria-hidden="true" /> : null}
+        <img className="wall-front-still" src={entry.slide.src} alt="" draggable={false} onLoad={(event) => setFit(fitOfImage(event.currentTarget))} />
         {moving && entry.motion ? <LeadClip src={entry.motion} held={held} onClipFailed={onClipFailed} /> : null}
       </span>
     </span>

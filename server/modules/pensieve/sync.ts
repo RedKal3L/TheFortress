@@ -14,7 +14,7 @@
 
 import type { DB } from '../../db.ts';
 import { dayOf, shiftDay, startOfDay, tz } from '../calendar/time.ts';
-import { ImmichError, immichConfig, listPeople, searchMetadataAll, timelineBuckets, type ImmichConfig, type TimelineBucket } from './immich.ts';
+import { ImmichError, immichConfig, listPeople, searchMetadataAll, searchMetadataPage, timelineBuckets, type ImmichConfig, type TimelineBucket } from './immich.ts';
 import { assetPeople, rankImages, rankYear, storedItems, type PensieveStatus, type StoredItem, type StoredPerson } from './items.ts';
 import { sweepOrphans } from './cache.ts';
 import { isPensieveDemo } from '../../demo/index.ts';
@@ -45,7 +45,16 @@ export type LibraryYear = { year: number; count: number };
  * first. `library` rides with the day because the same bucket read finds
  * both; a set stored before it existed reads as an empty library.
  */
-export type TodayPayload = { total: number; years: StoredYear[]; library?: LibraryYear[] };
+export type TodayPayload = {
+  total: number;
+  years: StoredYear[];
+  library?: LibraryYear[];
+  /**
+   * This month's photos from every year (this one included). The wall shows the day's own photos first and then
+   * rotates through these, so the photo cards are never empty while the library has anything from this month.
+   */
+  month?: StoredYear[];
+};
 
 type SyncRow = {
   kind: 'today' | 'people';
@@ -140,6 +149,18 @@ export function dayWindow(key: string, zone = tz()): { takenAfter: string; taken
   };
 }
 
+/** A local calendar month of one year as the UTC window Immich searches: its first instant to the last before the next month. */
+export function monthWindow(year: number, month: string, zone = tz()): { takenAfter: string; takenBefore: string } {
+  const next = month === '12' ? `${year + 1}-01-01` : `${year}-${String(Number(month) + 1).padStart(2, '0')}-01`;
+  return {
+    takenAfter: new Date(startOfDay(`${year}-${month}-01`, zone)).toISOString(),
+    takenBefore: new Date(startOfDay(next, zone) - 1).toISOString(),
+  };
+}
+
+/** The most one month of one year is asked for: the wall keeps a dozen of it, so a page is plenty. */
+export const MONTH_SIZE = 250;
+
 /** A local calendar year as the same kind of window: 1 January to the last instant of 31 December. */
 export function yearWindow(year: number, zone = tz()): { takenAfter: string; takenBefore: string } {
   return {
@@ -205,7 +226,28 @@ export async function pullToday(cfg: ImmichConfig, day: string, zone = tz(), sig
     return { year, count: items.length, videos, items: rankYear(items), ...(live.length ? { live } : {}) };
   });
   const kept = found.filter((year): year is StoredYear => year !== null);
-  return { total: kept.reduce((sum, year) => sum + year.count, 0), years: kept, library: libraryYears(buckets, thisYear) };
+  const payload: TodayPayload = { total: kept.reduce((sum, year) => sum + year.count, 0), years: kept, library: libraryYears(buckets, thisYear) };
+  // The month is always read: this month, in every year the library has one. The wall rotates through it after the day's own
+  // photos (view.ts), so a day with photos is not stuck on only those.
+  {
+    const monthYears = [...new Set(buckets
+      .filter((bucket) => bucket.timeBucket.slice(5, 7) === month)
+      .map((bucket) => bucketYear(bucket, thisYear))
+      .filter((year): year is number => year !== null))]
+      .sort((a, b) => b - a);
+    const fallback = await pooled(monthYears, 4, async (year): Promise<StoredYear | null> => {
+      const answer = await searchMetadataPage(cfg, {
+        ...monthWindow(year, month, zone), size: MONTH_SIZE, withExif: true, withPeople: true, order: 'desc',
+      }, signal);
+      const items = storedItems(answer.items);
+      if (!items.length) return null;
+      const live = rankImages(items.filter((item) => item.kind === 'image' && Boolean(item.livePhotoVideoId))).slice(0, 24);
+      return { year, count: items.length, videos: items.filter((item) => item.kind === 'video').length, items: rankYear(items), ...(live.length ? { live } : {}) };
+    });
+    const monthKept = fallback.filter((year): year is StoredYear => year !== null);
+    if (monthKept.length) payload.month = monthKept;
+  }
+  return payload;
 }
 
 /** Named, unhidden people, in Immich's own order. */

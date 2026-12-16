@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, type Recipe, type RecipeList } from '../../api.ts';
 import { WallViewBar } from '../views/WallViewBar.tsx';
-import { RecipeAdd } from './RecipeAdd.tsx';
+import { RecipeEditor } from './RecipeEditor.tsx';
 import { pageBy, RECIPE_INGREDIENT_ROWS, RECIPE_LIST_PAGE, RECIPE_STEP_LINES, stepCost, storeLabel } from './recipe-pages.ts';
 import '../wall-recipes.css';
 
@@ -215,14 +215,14 @@ export function WallRecipes({ onHome }: { onHome: () => void }) {
         </section>
       </div>
       {editing && recipe ? (
-        <RecipeAdd
+        <RecipeEditor
           initial={recipe}
           onCancel={() => setEditing(false)}
           onSaved={(id) => { setEditing(false); setPickedId(id); setRecipe(null); load(); setNote('Saved. The old version is kept in the folder’s .trash.'); }}
         />
       ) : null}
       {adding ? (
-        <RecipeAdd
+        <RecipeEditor
           onCancel={() => setAdding(false)}
           onSaved={(id) => { setAdding(false); setTag(null); setPage(0); setPickedId(id); load(); }}
         />

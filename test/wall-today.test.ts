@@ -139,6 +139,28 @@ describe('wall Today · empty', () => {
     expect(html).toContain('Nothing on the calendar today');
   });
 
+  test('an empty, fresh day shows the next day that has events: Tomorrow, or the weekday and date', () => {
+    const later: CalendarEvent = { ...timed('x', '2026-11-24T23:00:00Z', '2026-11-25T00:00:00Z', 'Piano recital', '5:00 PM'), days: ['2026-11-24'] };
+    const soon: CalendarEvent = { ...timed('y', '2026-11-22T15:00:00Z', '2026-11-22T16:00:00Z', 'Church', '9:00 AM'), days: ['2026-11-22'] };
+    const far = todayCard({ ...view([]), upcoming: { date: '2026-11-24', events: [later] } }, NOW);
+    expect(far.empty).toBe('Nothing on the calendar today');
+    expect(far.ahead?.when).toBe('Tuesday, Nov 24');
+    expect(far.ahead?.rows.map((row) => [row.title, row.time, row.kind])).toEqual([['Piano recital', '5:00 PM', 'later']]);
+    const near = todayCard({ ...view([]), upcoming: { date: '2026-11-22', events: [soon] } }, NOW);
+    expect(near.ahead?.when).toBe('Tomorrow');
+    const html = renderToStaticMarkup(createElement(TodayCard, { calendar: { ...view([]), upcoming: { date: '2026-11-24', events: [later] } }, now: NOW }));
+    expect(html).toContain('Next up · Tuesday, Nov 24');
+    expect(html).toContain('Piano recital');
+  });
+
+  test('the next events are not shown for a day the wall cannot vouch for, or a day that has events of its own', () => {
+    const later: CalendarEvent = { ...timed('x', '2026-11-24T23:00:00Z', '2026-11-25T00:00:00Z', 'Piano recital', '5:00 PM'), days: ['2026-11-24'] };
+    const stale: CalendarFeed = { ...FRESH, stale: true };
+    expect(todayCard({ ...view([], [stale], true), upcoming: { date: '2026-11-24', events: [later] } }, NOW).ahead).toBeNull();
+    expect(todayCard({ ...view([LUNCH]), upcoming: { date: '2026-11-24', events: [later] } }, NOW).ahead).toBeNull();
+    expect(todayCard(view([]), NOW).ahead).toBeNull();
+  });
+
   test('a wall with no calendar block at all says so in words', () => {
     const html = renderToStaticMarkup(createElement(TodayCard, { calendar: null, now: NOW }));
     expect(html).toContain('data-wall-card="today"');

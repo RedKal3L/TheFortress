@@ -77,6 +77,9 @@ function wallEvent(event: CalendarEvent): WallMonthEvent {
     end_label: event.end_label,
     // Who added it at the wall, only when the Today block carries it too (lane H, `wall-events.ts`).
     ...(event.added_by !== undefined ? { added_by: event.added_by } : {}),
+    // The named calendar it came from and its colour, when it has them (BURROW_CAL_FAMILY_ICS `Name|colour|link`).
+    ...(event.calendar !== undefined ? { calendar: event.calendar } : {}),
+    ...(event.tone !== undefined ? { tone: event.tone } : {}),
   };
 }
 

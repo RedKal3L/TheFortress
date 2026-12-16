@@ -2,6 +2,12 @@ import { useLayoutEffect, type RefObject } from 'react';
 
 /** The verse's type, largest first, down to the wall's 20 px floor (ISC-25, ISC-3). */
 export const VERSE_SIZES = [26, 24, 22, 20] as const;
+/** The tile's type for a verse: down to 22 px only. A verse too long for that is cut with an ellipsis and read whole in the sheet. */
+export const VERSE_TILE_SIZES = [26, 24, 22] as const;
+/** The sheet's type for the whole verse, largest first. */
+export const VERSE_SHEET_SIZES = [46, 42, 38, 34, 30, 26, 22] as const;
+/** How long the sheet stays open untouched (ms). */
+export const VERSE_SHEET_MS = 60_000;
 
 /**
  * The first size that fits; when none does, the floor, marked cut. Nothing is

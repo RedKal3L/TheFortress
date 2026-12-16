@@ -25,7 +25,7 @@ import { FrontPageView } from './FrontPageView.tsx';
 import { CLIP_RETRY_AFTER_MS, clipMayTry, refusedClips } from './clip.ts';
 import { FrontTimerHoldsGate, useFrontTimerHolds } from './timers-read.ts';
 import {
-  FRONT_CHECK_MS, FRONT_LET_GO_MS, LEAD_TURN_MS, TURN_MS, anyHold, frontDrawn, frontStart, frontStep, inNightHours, leadOrder, restHours,
+  FRONT_CHECK_MS, FRONT_LET_GO_MS, LEAD_TURN_MS, TURN_MS, anyHold, frontDrawn, frontStart, frontStep, inNightHours, leadOrder, restHours, withStills,
   type FrontHolds, type FrontInput, type FrontState,
 } from './front.ts';
 
@@ -132,11 +132,11 @@ function FrontPageLayer({ panel, now, lost, patActive, openPhoto }: WallFrontPag
   const letGo = useCallback(() => dispatch({ kind: 'let-go', at: Date.now() }), []);
   const lifted = useCallback(() => { window.setTimeout(letGo, FRONT_LET_GO_MS); }, [letGo]);
 
-  // The lead photograph: only playable Live Photos, turning on an interval while the page is up.
+  // The lead photograph: the playable Live Photos first, then the day's (or the month's) stills, turning on an interval while the page is up.
   const [, bumpClips] = useState(0);
   const liveEntries = panel?.blocks.pensieve?.front?.live;
   const onClipFailed = useCallback(() => bumpClips((n) => n + 1), []);
-  const order = leadOrder(wallSlides(panel?.blocks.pensieve), panel?.blocks.pensieve?.front);
+  const order = withStills(leadOrder(wallSlides(panel?.blocks.pensieve), panel?.blocks.pensieve?.front), wallSlides(panel?.blocks.pensieve));
   useEffect(() => {
     if (!liveEntries?.length) return undefined;
     const nowMs = Date.now();

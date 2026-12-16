@@ -1,16 +1,16 @@
 ##### Ingredients:
 
-- 1 lb . lean ground beef
-- 1 c . diced onion
-- 3 cloves garlic minced
-- 1 T . Italian seasoning
-- 2-15 oz cans diced tomatoes undrained (I like to use the tomatoes with onion and garlic)
-- 15 oz . tomato sauce
-- 1 c . water
-- 10 oz . wide egg noodles
-- 4 oz . part skim ricotta cheese
-- Salt and pepper to taste
-- 2 c . shredded Italian cheese blend
+- 1 lb Lean Ground Beef or Ground Turkey
+- 1 cup Diced Onion
+- 3 Galic Cloves Minced
+- 1 Tablespoon Italian seasoning
+- 2-15 oz Cans of Diced Tomatoes undrained (I like to use the tomatoes with onion and garlic)
+- 15 oz Tomato Sauce
+- 1 cup water
+- 10 oz Wide Egg Noodles
+- 4 oz Part Skim Ricotta Cheese
+- Salt and Pepper to taste
+- 2 cup Shredded Italian cheese blend
 - Basil
 
 

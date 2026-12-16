@@ -1,6 +1,6 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DevotionsPanelBlock } from '../../api.ts';
-import { useFitText, VERSE_SIZES } from './fit.ts';
+import { useFitText, VERSE_SHEET_MS, VERSE_SHEET_SIZES, VERSE_TILE_SIZES } from './fit.ts';
 
 /** The read tick, drawn: the Pi's P052 face has no check-mark glyph. */
 const TICK = <svg className="wall-tick" data-tick="" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
@@ -15,7 +15,7 @@ export function breadLayoutKey(bread: DevotionsPanelBlock | null | undefined): s
 }
 
 /**
- * THIS WEEK on the home board: the week's memory verse in full, its type
+ * TODAY on the home board: the day's verse in full, its type
  * stepping down to a 20 px floor before anything is cut (ISC-25), and under it
  * Today's Bread: one marker per reader with her name, read told by a tick as
  * well as the fill (ISC-26). The wall has no login, so nothing here marks
@@ -29,14 +29,38 @@ export function VerseCard({
   bread: DevotionsPanelBlock | null | undefined;
 }) {
   const text = useRef<HTMLParagraphElement>(null);
-  useFitText(text, VERSE_SIZES, verse?.text ?? '', breadLayoutKey(bread));
+  const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
+  useFitText(text, VERSE_TILE_SIZES, verse?.text ?? '', breadLayoutKey(bread));
+  // useFitText marks a verse that did not fit at the smallest comfortable size (the tile ends it with an ellipsis).
+  useEffect(() => {
+    const element = text.current;
+    if (!element) return;
+    const look = () => setCut(element.getAttribute('data-cut') === 'true');
+    look();
+    void document.fonts?.ready.then(look);
+    const watch = new MutationObserver(look);
+    watch.observe(element, { attributes: true, attributeFilter: ['data-cut'] });
+    return () => watch.disconnect();
+  }, [verse?.text, breadLayoutKey(bread)]);
+  const long = cut && !!verse;
   return (
-    <section className="wall-card wall-verse" data-wall-card="verse" data-bread={bread ? 'true' : 'false'} aria-label="This week">
-      <h2 className="wall-label">This week {verse?.reference ? <em>{verse.reference}</em> : null}</h2>
+    <>
+    <section
+      className="wall-card wall-verse"
+      data-wall-card="verse"
+      data-bread={bread ? 'true' : 'false'}
+      data-verse-long={long ? 'true' : undefined}
+      role={long ? 'button' : undefined}
+      tabIndex={long ? 0 : undefined}
+      aria-label={long ? 'Verse of the day: read all' : 'Verse of the day'}
+      onClick={long ? () => setOpen(true) : undefined}
+    >
+      <h2 className="wall-label">Today {long ? <span className="wall-verse-cue" aria-hidden="true">Read all ›</span> : null}{verse?.reference ? <em>{verse.reference}</em> : null}</h2>
       {verse
         ? <p ref={text} className="wall-v">{verse.text}</p>
         // The house sends null when no verse is set; a block the wall does not hold is not that.
-        : <p ref={text} className="wall-v wall-v-none">{verse === null ? 'No verse set for this week' : 'The verse is not on the wall'}</p>}
+        : <p ref={text} className="wall-v wall-v-none">{verse === null ? 'No verse set for today' : 'The verse is not on the wall'}</p>}
       {bread ? (
         <div className="wall-bread" aria-label="Today's Bread" data-paused={bread.paused ? 'true' : 'false'}>
           {/* Its name and the day's reading on one line of their own, the reading whole (never cut to
@@ -55,5 +79,40 @@ export function VerseCard({
         </div>
       ) : null}
     </section>
+    {/* Beside the card, never inside it: the card is a button that presses and shifts under a finger, and a Close tap must not land on it. */}
+    {open && verse ? <VerseSheet reference={verse.reference} text={verse.text} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
+/** The whole verse, large, over the board; closed by its button, a tap outside it, or a minute untouched. */
+function VerseSheet({ reference, text, onClose }: { reference: string; text: string; onClose: () => void }) {
+  const body = useRef<HTMLParagraphElement>(null);
+  useFitText(body, VERSE_SHEET_SIZES, text);
+  const [touched, setTouched] = useState(0);
+  // The wall re-renders every second with a fresh onClose; the timer must restart only on a touch, so it reads the latest through a ref.
+  const closer = useRef(onClose);
+  closer.current = onClose;
+  useEffect(() => {
+    const timer = window.setTimeout(() => closer.current(), VERSE_SHEET_MS);
+    return () => window.clearTimeout(timer);
+  }, [touched]);
+  return (
+    <div
+      className="wall-kb-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={reference || 'Verse of the day'}
+      onClick={(event) => { event.stopPropagation(); if (event.target === event.currentTarget) onClose(); }}
+      onPointerDown={() => setTouched((n) => n + 1)}
+    >
+      <div className="wall-verse-sheet" data-verse-sheet="">
+        <div className="wall-verse-sheet-head">
+          <h2>Today <em>{reference}</em></h2>
+          <button type="button" className="wall-verse-close" onClick={(event) => { event.stopPropagation(); onClose(); }}>Close ✕</button>
+        </div>
+        <p ref={body} className="wall-verse-sheet-text">{text}</p>
+      </div>
+    </div>
   );
 }

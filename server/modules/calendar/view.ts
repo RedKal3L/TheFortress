@@ -20,6 +20,7 @@ import {
 import { buildPill } from './pill.ts';
 import * as wallEvents from './wall-events.ts';
 import { allDayDays, clockLabel, dayOf, shiftDay, startOfDay, timedDays, tz } from './time.ts';
+import { calendarMark } from './ical.ts';
 import { demoCalendarEventRecords, demoCalendarFeeds, isCalendarDemo } from '../../demo/index.ts';
 import type {
   CalendarDayView,
@@ -50,6 +51,12 @@ const EVENT_COLUMNS =
   'id, feed_id, title, location, all_day, start_at, end_at, start_date, end_date';
 
 /** One stored row as the contract's event, with its local days worked out. */
+/** The calendar an event came from and its colour, when it came from a named one: absent otherwise. */
+function marked(id: string): { calendar?: string; tone?: string } {
+  const mark = calendarMark(id);
+  return mark ? { calendar: mark.calendar, ...(mark.tone ? { tone: mark.tone } : {}) } : {};
+}
+
 export function toEvent(row: EventRecord, zone = tz()): CalendarEvent {
   if (row.all_day === 1) {
     const startDate = row.start_date!;
@@ -67,6 +74,7 @@ export function toEvent(row: EventRecord, zone = tz()): CalendarEvent {
       days: allDayDays(startDate, endDate),
       start_label: null,
       end_label: null,
+      ...marked(row.id),
     };
   }
   const startAt = row.start_at!;
@@ -84,6 +92,7 @@ export function toEvent(row: EventRecord, zone = tz()): CalendarEvent {
     days: timedDays(startAt, endAt, zone),
     start_label: clockLabel(startAt, zone),
     end_label: clockLabel(endAt, zone),
+    ...marked(row.id),
   };
 }
 

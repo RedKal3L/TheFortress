@@ -8,16 +8,17 @@ tags:
 ● drinks
 ● Ghostbusters
 
-Homemade Ecto Cooler
+
+# Homemade Ecto Cooler
 A quick, bright-green citrus drink inspired by Hi-C Ecto Cooler. This version uses the ingredients and amounts shown in the reference photo.
 
 Homemade Ecto Cooler in a glass, with the ingredient container
 
 ##### Ingredients
-● 4 cups Juicy Juice Orange Tangerine
-● 1½ cups Minute Maid Lemonade
-● 4 drops green food coloring
-● Ice, for serving (optional)
+- 4 cups Juicy Juice Orange Tangerine
+- 1½ cups Minute Maid Lemonade
+- 4 drops green food coloring
+- Ice, for serving (optional)
 
 ##### Instructions:
 

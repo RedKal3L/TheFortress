@@ -211,6 +211,7 @@ function Bar({ bar, geo, onOpen }: { bar: WeekBar; geo: WeekGeometry; onOpen: (i
       type="button"
       className={cls}
       data-week-bar-event={bar.id}
+      data-tone={bar.event.tone}
       style={{ left, top: geo.bandTop + bar.lane * LANE_H, width: right - left }}
       aria-label={`${bar.title}${bar.range ? `, ${bar.range}` : ', all day'}`}
       onClick={() => onOpen(bar.id, bar.from)}
@@ -399,7 +400,7 @@ export function WallWeek({ panel, now, visible }: WallWeekProps) {
       ) : null))}
 
       {covered ? null : ([['earlier', model.earlier, geo.earlierTop], ['later', model.later, geo.laterTop]] as const).flatMap(([which, lines, top]) => lines.map((line, column) => (line ? (
-        <div key={`${which}-${column}`} className="wall-week-strip" data-week-line={which} style={{ left: geo.colX(column) + 2, top, width: geo.colW - 4, height: LINE_H }}>
+        <div key={`${which}-${column}`} className="wall-week-strip" data-week-line={which} data-tone={line.first.event.tone} style={{ left: geo.colX(column) + 2, top, width: geo.colW - 4, height: LINE_H }}>
           <EventRings faces={line.first.faces} size="tiny" />
           <time>{clockWords(line.first.start)}</time>
           <span>{lineTitle(line.first.event.title)}</span>
@@ -437,6 +438,7 @@ export function WallWeek({ panel, now, visible }: WallWeekProps) {
             type="button"
             className={cls}
             data-week-event={part.id}
+            data-tone={part.event.tone}
             style={{ left, top: block.top, width, height: block.height }}
             aria-label={`${rangeClock(part.start, part.end)}: ${part.event.title}`}
             onClick={() => setOpen({ kind: 'event', id: part.id, day })}
@@ -461,7 +463,7 @@ export function WallWeek({ panel, now, visible }: WallWeekProps) {
           <div>
             <h2>{model.cover.title}</h2>
             <p>{model.cover.since ? <>The wall last read it at <b>{model.cover.since}</b> and keeps trying. </> : null}<b>{model.cover.body.split('. ')[0]}.</b>{model.cover.body.includes('. ') ? ` ${model.cover.body.split('. ').slice(1).join('. ')}` : ''}</p>
-            {(weather?.forecast?.length || dinner?.length) ? <div className="wall-week-still">Dinner and the weather are the Burrow&rsquo;s own, so they still show above.</div> : null}
+            {(weather?.forecast?.length || dinner?.length) ? <div className="wall-week-still">Dinner and the weather are the Fortress&rsquo;s own, so they still show above.</div> : null}
           </div>
         </div>
       ) : null}

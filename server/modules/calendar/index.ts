@@ -44,11 +44,12 @@ import * as wallEvents from './wall-events.ts';
 import * as wallWrite from './write/index.ts';
 import { ensureFeeds, feedRow, viewFeed } from './feeds.ts';
 import { startCalendar, syncFeed } from './sync.ts';
-import { dayOf, daySpan, tz } from './time.ts';
+import { dayOf, daySpan, shiftDay, tz } from './time.ts';
 import { FEED_IDS, type CalendarFeed, type CalendarFeedId } from './types.ts';
 import {
   MAX_RANGE_DAYS,
   dayView,
+  eventsBetween,
   rangeView,
   sortEvents,
   stateView,
@@ -181,11 +182,32 @@ function todayFor(ctx: ViewCtx) {
  * panel is `todayFor` to the byte.
  */
 function panelFor(ctx: ViewCtx) {
-  return withLaneFields(todayFor(ctx), [
+  const day = withLaneFields(todayFor(ctx), [
     ['countdowns', countdowns, () => countdowns.panelCountdowns(ctx)],
     ['adds', wallWrite, () => wallWrite.panelAdds(ctx)],
     ['voice_add', wallWrite, () => wallWrite.panelVoiceAdd(ctx)],
   ]);
+  // Only when nothing is left today: no event is all day, and every timed one has ended.
+  const at = ctx.today.getTime();
+  const left = day.events.some((event) => event.all_day || Date.parse(event.end ?? event.start ?? '') > at);
+  const upcoming = left ? null : nextUp(ctx, day.date);
+  return upcoming ? { ...day, upcoming } : day;
+}
+
+/** How many days ahead the wall looks for something to show on an empty day, and how many events it carries. */
+const NEXT_UP_DAYS = 60;
+const NEXT_UP_MAX = 3;
+
+/**
+ * The wall panel only, and only on a day with nothing left on it: the first later day that has events (within
+ * NEXT_UP_DAYS), with up to NEXT_UP_MAX of its events, all-day first. Null when there is none.
+ */
+function nextUp(ctx: ViewCtx, today: string): { date: string; events: CalendarEvent[] } | null {
+  const from = shiftDay(today, 1);
+  const events = eventsBetween(ctx.db, from, shiftDay(today, NEXT_UP_DAYS), tz(), ctx.userId);
+  const date = events.flatMap((event) => event.days.filter((one) => one >= from)).sort()[0];
+  if (!date) return null;
+  return { date, events: events.filter((event) => event.days.includes(date)).slice(0, NEXT_UP_MAX) };
 }
 
 /**

@@ -787,7 +787,11 @@ export type MapWeather = {
   /** When the house gave the forecast, or null with none; the wall withholds a forecast held over two hours (ISC-32). */
   forecast_at: string | null;
 };
-export type MapPanelBlock = MapLiveState & { weather?: MapWeather };
+/** One thing on its way, from the house's Sonarr or Radarr (coming attractions on the Daily Planet). */
+export type MapComingItem = { key: string; kind: 'show' | 'movie'; title: string; line: string; date: string; when: string; poster: string | null };
+/** `on` is false when neither app is set; `ok` is true when every app set answered the last time. */
+export type MapComing = { on: boolean; ok: boolean; at: string | null; items: MapComingItem[] };
+export type MapPanelBlock = MapLiveState & { weather?: MapWeather; coming?: MapComing };
 export type TrainingMeal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
 export type TrainingTrackerSet = {
   id: string;
@@ -1114,6 +1118,9 @@ export type CalendarEvent = {
    * on an event the wall did not add (run ISA wall-kit, ISC-62).
    */
   added_by?: { name: string } | null;
+  /** The named calendar it came from and its colour (`BURROW_CAL_FAMILY_ICS` entries written `Name|colour|link`); absent otherwise. */
+  calendar?: string;
+  tone?: string;
 };
 /** One countdown on the wall (run ISA wall-kit F4). */
 export type CalendarCountdown = {
@@ -1165,6 +1172,8 @@ export type CalendarDayView = {
   feeds: CalendarFeed[];
   /** The wall panel only, never the widget or `/today`: the day's countdowns, nearest first. */
   countdowns?: CalendarCountdown[];
+  /** The wall panel only, and only when today has no events: the next day that has some, with up to three of them. */
+  upcoming?: { date: string; events: CalendarEvent[] };
   /** The wall panel only: the wall's adding, on or off. */
   adds?: CalendarWallAdds;
   /** The wall panel only: Pat's newest add while it can be undone, or null. */
@@ -2142,7 +2151,8 @@ export type PensieveWidget = {
   years: { year: number; ago: string; item: PensieveItem }[];
 };
 /** The kitchen wall: images only, each `src` a panel route for today's set. */
-export type PensieveSlide = { year: number; ago: string; people: string[]; place: string | null; src: string };
+/** `from: 'month'` marks a photo from this month but not from today's date: the wall's second rung, worded as the month's. */
+export type PensieveSlide = { year: number; ago: string; people: string[]; place: string | null; src: string; from?: 'month' };
 /**
  * One family member wherever the wall shows a person (run ISA wall-kit F1, ISC-10, ISC-12):
  * `names` are the first name and the nicknames a parent listed, `face` a wall route to their photo or null for the letter.
@@ -3667,7 +3677,7 @@ export const api = {
   panelRecipes: () => call<RecipeList>('/api/panel/m/grocery/recipes'),
   panelRecipe: (id: string) => call<Recipe>(`/api/panel/m/grocery/recipes/${encodeURIComponent(id)}`),
   /** Write a new recipe note into the folder. */
-  panelRecipeAdd: (input: { title: string; ingredients: string[]; steps: string[] }) =>
+  panelRecipeAdd: (input: { title: string; ingredients: string[]; steps: string[]; serves?: string; time?: string }) =>
     call<{ id: string }>('/api/panel/m/grocery/recipes', { method: 'POST', body: JSON.stringify(input) }),
   /** Rewrite a recipe note; the old one is kept in the folder's `.trash`. */
   panelRecipeUpdate: (id: string, input: { title: string; ingredients: string[]; steps: string[]; serves?: string; time?: string; tags?: string[] }) =>
