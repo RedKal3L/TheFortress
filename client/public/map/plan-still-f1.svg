@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1067 1067" width="1067" height="1067">
-<defs><filter id="w" x="-2%" y="-2%" width="104%" height="104%" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">
-<feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="2" seed="10" result="n"/>
-<feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/>
-</filter></defs>
-<g filter="url(#w)" stroke-linejoin="round">
-</g></svg>
